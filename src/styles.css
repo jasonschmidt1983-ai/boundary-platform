@@ -98,3 +98,7 @@ body{font-size:16px;line-height:1.5}
 .roster-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #edf1f5;font-size:16px}
 @media(max-width:620px){.next-match{flex-direction:column;align-items:stretch}.match-hero{flex-direction:column}.match-facts{grid-template-columns:1fr 1fr}.match-hero h1{font-size:24px}.inline-add{flex-direction:column}.compact-run li{grid-template-columns:78px minmax(0,1fr)}}
 @media(max-width:620px){.live-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.live-pill{padding:8px}.live-pill>span:first-child{margin:0}.breadcrumb{flex-wrap:wrap;gap:2px 6px}}
+/* Contrast fixes found by automated WCAG audit */
+.batting-order-field{color:#4f5f72}
+.read-only{color:#245d8c;font-size:13px}
+.travel-hero p{color:#4f5f72;font-size:15px}
