@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 
 const APP_URL = "https://jasonschmidt1983-ai.github.io/boundary-platform/";
 const MANAGERS = ["admin", "manager"];
-const SELECTORS = ["admin", "manager", "coach", "captain"];
+const SELECTORS = ["admin", "manager", "coach", "captain", "vice_captain"];
 
 function fmtDate(d: string | null) {
   if (!d) return "Date to be confirmed";

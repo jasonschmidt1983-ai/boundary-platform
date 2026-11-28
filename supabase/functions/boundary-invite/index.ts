@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     if (!displayName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ error: "Enter a name and valid email address." }, 400);
     }
-    if (!["player", "coach", "captain", "support", "manager"].includes(role)) {
+    if (!["player", "coach", "captain", "vice_captain", "support", "manager"].includes(role)) {
       return json({ error: "That role cannot be assigned through an invitation." }, 400);
     }
 
@@ -47,7 +47,17 @@ Deno.serve(async (req) => {
       data: { display_name: displayName, workspace_id: workspaceId },
       redirectTo,
     });
-    if (inviteError || !invited.user) return json({ error: inviteError?.message || "Invitation could not be sent." }, 400);
+    if (inviteError || !invited.user) {
+      const code = (inviteError as { code?: string } | null)?.code || "";
+      const msg = inviteError?.message || "";
+      let friendly = "The invitation could not be sent. Please try again.";
+      if (code === "over_email_send_rate_limit" || /rate limit/i.test(msg)) {
+        friendly = "Boundary has reached its email limit, so this invitation was not sent. Set up your own email sending in Supabase (Authentication → Emails → SMTP), then try again.";
+      } else if (code === "email_exists" || /already been registered|already registered/i.test(msg)) {
+        friendly = "This email already has a Boundary account. Ask them to sign in, or use Forgot password.";
+      }
+      return json({ error: friendly }, 400);
+    }
 
     const { error: memberError } = await admin.from("memberships").upsert({
       user_id: invited.user.id, workspace_id: workspaceId, role, display_name: displayName,

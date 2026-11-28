@@ -116,3 +116,12 @@ svg.brand-mark{display:block;flex-shrink:0;background:none;border-radius:13px;pa
 .check-row{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;color:#172b45}
 .check-row input{width:22px;height:22px;flex-shrink:0}
 @media(max-width:620px){.alerts-card{flex-direction:column;align-items:stretch}.calendar-all,.calendar-button{width:100%;justify-content:center}}
+
+/* Run-sheet management */
+.timeline-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:8px;border-top:1px solid #edf1f5;padding-top:6px}
+.visible-to{font-size:13px;color:#4f5f72}
+.compact-run li.match-only{background:#fff9e8;border-radius:8px;padding-inline:8px}
+.match-only-tag{display:inline-block;margin-left:8px;font-style:normal;font-size:12px;font-weight:800;color:#7a4e06;background:#ffefc2;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.compact-run .text-button{min-height:36px;padding:0}
+.add-step{margin-top:12px;display:inline-flex;align-items:center;gap:8px}
+@media(max-width:620px){.add-step{width:100%;justify-content:center}}
