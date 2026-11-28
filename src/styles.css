@@ -102,3 +102,17 @@ body{font-size:16px;line-height:1.5}
 .batting-order-field{color:#4f5f72}
 .read-only{color:#245d8c;font-size:13px}
 .travel-hero p{color:#4f5f72;font-size:15px}
+
+/* Logo, alerts and calendar */
+svg.brand-mark{display:block;flex-shrink:0;background:none;border-radius:13px;padding:0}
+.auth-card svg.brand-mark{width:56px;height:56px;margin-bottom:20px}
+.brand svg.brand-mark{box-shadow:0 0 0 1px #ffffff2e}
+.alerts-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;border-left:4px solid #ffc72c}
+.alerts-card h2{font-size:18px;margin:0 0 4px}
+.alerts-card p{margin:0;font-size:15px;color:#33475c}
+.alerts-card button{flex-shrink:0;white-space:nowrap}
+.calendar-button{margin-top:14px;display:inline-flex;align-items:center;gap:8px}
+.calendar-all{display:inline-flex;align-items:center;gap:8px;margin:4px 0 6px}
+.check-row{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;color:#172b45}
+.check-row input{width:22px;height:22px;flex-shrink:0}
+@media(max-width:620px){.alerts-card{flex-direction:column;align-items:stretch}.calendar-all,.calendar-button{width:100%;justify-content:center}}

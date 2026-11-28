@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Boundary">
+  <rect width="64" height="64" rx="14" fill="#082b50"/>
+  <path d="M52.7 28.4 A21 21 0 1 1 39.2 12.3" fill="none" stroke="#ffc72c" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="34.6" cy="29.8" r="1.7" fill="#ffc72c" opacity=".4"/>
+  <circle cx="39.6" cy="25.6" r="2.2" fill="#ffc72c" opacity=".65"/>
+  <circle cx="44.7" cy="21.3" r="2.6" fill="#ffc72c" opacity=".9"/>
+  <circle cx="51.9" cy="15.3" r="6.2" fill="#fff"/>
+  <circle cx="49.8" cy="13.8" r="1" fill="#082b50"/>
+  <circle cx="53.9" cy="14.3" r="1" fill="#082b50"/>
+  <circle cx="51.8" cy="17.6" r="1" fill="#082b50"/>
+</svg>
