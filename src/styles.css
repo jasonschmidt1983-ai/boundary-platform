@@ -18,3 +18,39 @@
 .contact-list{display:grid;gap:0}.contact-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #edf1f5}.contact-row>div{display:grid;gap:4px;min-width:0}.contact-row strong{font-size:13px;color:#29425c}.contact-row span:not(.status-tag){font-size:12px;color:#52677c;overflow-wrap:anywhere}.contact-row small{font-size:11px;color:#8290a0}.access-grid{align-items:start}.access-grid .form-stack{padding-top:4px}@media(max-width:620px){.contact-row{align-items:flex-start;flex-direction:column}.access-grid{grid-template-columns:1fr}}
 
 .heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.structured-fixture{grid-template-columns:88px minmax(0,1fr) auto;align-items:start}.fixture-actions{display:flex;gap:8px;align-items:center}.fixture-status{font-weight:700!important;color:#42627e!important}.danger-text{color:#a33!important}@media(max-width:520px){.structured-fixture{grid-template-columns:72px minmax(0,1fr)}.fixture-actions{grid-column:2;justify-content:flex-start}}
+
+/* Accessibility and readability layer (WCAG 2.2 AA target).
+   Raises minimum text sizes, darkens muted text for contrast, adds visible
+   keyboard focus, 44px touch targets, a skip link and reduced-motion support. */
+html{font-size:16px}
+body{font-size:16px;line-height:1.5}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;background:#ffc72c;color:#082b50;font-weight:800;padding:12px 16px;border-radius:8px;text-decoration:none}
+.skip-link:focus{top:12px}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #ffc72c;outline-offset:2px;box-shadow:0 0 0 5px #082b50}
+#main-content:focus{outline:none}
+.nav-link{font-size:15px;min-height:44px}
+.primary-button,.secondary-button{font-size:15px;min-height:44px;padding:11px 18px}
+.icon-button,.quiet-icon{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+.text-button{font-size:14px;min-height:44px;padding:0 4px}
+.forgot-link{margin:10px auto 0;color:#0b4778;text-decoration:underline}
+.auth-info{color:#17643a;font-size:14px}
+.eyebrow,.feature-kicker{font-size:12px}
+.subheading,.auth-copy,.auth-card>p,.feature-card p,.run-intro p,.timeline-card p,.news-preview p,.info-card strong,.tournament-text p,.tournament-brief ul,.announcement>p,.setup-list,.quiet-callout{font-size:15px}
+.panel-heading h2{font-size:18px}
+.panel-heading p,.stat-card span,.stat-card small,.event-info p,.event-info small,.news-preview small,.info-card span,.announcement small,.announcement-meta,.privacy-note,.auth-foot,.fixture-date small,.fixture-detail small,.contact-row small,.read-only,.date-block span,.event-type,.status-tag,.preview-pill,.footer,.breadcrumb{font-size:13px}
+.event-info>strong,.news-preview strong,.timeline-card h3,.fixture-detail strong,.run-intro strong,.selection-row>strong,.contact-row strong{font-size:16px}
+.fixture-date,.fixture-detail span,.timeline-time,.travel-date,.selection-toggle,.batting-order-field{font-size:14px}
+.field{font-size:14px;color:#33475c}
+.field input,.field textarea,.field select,.inline-add input,.fixture-picker{font-size:16px;min-height:44px;border-color:#9aabbd}
+.batting-order-field input{font-size:16px;min-height:40px;width:56px}
+.selection-toggle input{width:22px;height:22px}
+.auth-error{font-size:14px}
+.toast{font-size:15px;left:16px;right:16px;max-width:420px;margin-left:auto}
+/* Darken muted greys that fell below 4.5:1 contrast on white */
+.panel-heading p,.subheading,.stat-card span,.stat-card small,.event-info p,.event-info small,.news-preview small,.info-card span,.announcement small,.announcement-meta,.privacy-note,.auth-foot,.empty-state,.fixture-date small,.fixture-detail small,.contact-row small,.feature-card p,.run-intro p,.timeline-card p,.footer,.breadcrumb,.auth-copy,.auth-card>p,.tournament-brief ul{color:#4f5f72}
+.eyebrow,.feature-kicker{color:#245d8c}
+.brand span,.workspace-label,.role-card small,.team-switch small,.profile-row small{opacity:.85;font-size:12px}
+@media(max-width:900px){.sidebar{visibility:hidden;transition:transform .2s,visibility .2s}.sidebar-open{visibility:visible}}
+@media(max-width:560px){.selection-row{grid-template-columns:34px minmax(0,1fr);row-gap:8px}.selection-toggle{grid-column:2}.batting-order-field{grid-column:2}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.auth-card .auth-error{color:#b42318;font-weight:600}.auth-card .auth-info{color:#17643a;font-weight:600}
