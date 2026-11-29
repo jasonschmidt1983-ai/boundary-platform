@@ -58,3 +58,8 @@ create index if not exists run_sheet_items_workspace_idx on public.run_sheet_ite
 create index if not exists squad_members_workspace_idx on public.squad_members(workspace_id);
 create index if not exists tournament_fixtures_workspace_idx on public.tournament_fixtures(workspace_id);
 -- memberships / push_subscriptions policies rewritten to use (select auth.uid())
+
+-- Match-specific changes to a standard run-sheet step
+alter table public.run_sheet_items add column if not exists replaces_id uuid references public.run_sheet_items(id) on delete cascade;
+create index if not exists run_sheet_items_replaces_idx on public.run_sheet_items(replaces_id);
+create unique index if not exists run_sheet_items_one_override_per_match on public.run_sheet_items(fixture_id, replaces_id) where replaces_id is not null;
