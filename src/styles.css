@@ -259,3 +259,21 @@ html.a11y-big :is(.page-content,.auth-card,.toast,.footer){zoom:var(--a11y-zoom,
 /* The menu scrolls when it is taller than the screen (small phones, landscape, large text). */
 .sidebar{overflow-y:auto;overscroll-behavior:contain}
 @media(max-height:760px){.sidebar{padding-top:16px;padding-bottom:16px}.sidebar .workspace-label{margin-top:8px}}
+
+/* Am I playing? */
+.my-status{margin:12px 0;padding:14px 16px;border-radius:12px;font-size:17px;line-height:1.4;border:2px solid}
+.my-status strong{display:block;font-size:13px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.my-in{background:#e7f5ec;border-color:#17643a;color:#0f4527}
+.my-out{background:#f1f3f6;border-color:#4f5f72;color:#22303f}
+.my-pending{background:#fff4df;border-color:#a76a08;color:#5c3b04}
+.next-status{margin:8px 0 0;color:#ffc72c!important;font-size:16px}
+.match-team.is-in{background:#e7f5ec;color:#17643a}
+.roster-help{margin:10px 0 0}
+.roster-list li{flex-wrap:wrap}
+.roster-name{flex:1;min-width:140px}
+.roster-link{font-size:16px;min-height:44px;border:1px solid #9aabbd;border-radius:8px;padding:6px 8px;background:#fff;max-width:100%}
+/* Offline */
+.offline-banner{background:#082b50;color:#fff;border-radius:12px;padding:12px 16px;font-size:15px;margin:0 0 16px}
+.offline-banner strong{color:#ffc72c}
+html.a11y-hc .my-status{background:#fff!important;border:3px solid #000!important}
+html.a11y-hc .my-status *{color:#000!important}
