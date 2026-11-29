@@ -56,3 +56,17 @@ create policy travel_members_manage_delete on public.travel_itinerary_members fo
 revoke all on public.travel_itineraries, public.travel_itinerary_members, public.travel_itinerary_items from anon;
 grant select, insert, update, delete on public.travel_itineraries, public.travel_itinerary_items to authenticated;
 grant select, insert, delete on public.travel_itinerary_members to authenticated;
+
+-- 2026-11-30 fix: the read policy looked rows up by id through a function, which cannot see a row
+-- being inserted (insert ... returning failed with an RLS error), and checking assignments inline
+-- caused a policy loop with travel_itinerary_members. Use a column-based check plus a helper.
+create or replace function public.boundary_assigned_to_itinerary(target uuid) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from public.travel_itinerary_members m where m.itinerary_id = target and m.user_id = (select auth.uid()));
+$$;
+revoke execute on function public.boundary_assigned_to_itinerary(uuid) from anon, public;
+grant execute on function public.boundary_assigned_to_itinerary(uuid) to authenticated;
+drop policy if exists travel_itineraries_read on public.travel_itineraries;
+create policy travel_itineraries_read on public.travel_itineraries for select to authenticated using (
+  public.boundary_is_member(workspace_id) and (
+    public.boundary_role(workspace_id) in ('admin','manager') or whole_team or public.boundary_assigned_to_itinerary(id)));
