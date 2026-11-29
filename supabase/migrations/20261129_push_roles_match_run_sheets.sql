@@ -45,3 +45,16 @@ create policy "run sheet role visibility" on public.run_sheet_items for select u
 -- Match-specific run-sheet steps (fixture_id null = standard plan for every match)
 alter table public.run_sheet_items add column if not exists fixture_id uuid references public.tournament_fixtures(id) on delete cascade;
 create index if not exists run_sheet_items_fixture_idx on public.run_sheet_items(fixture_id);
+
+-- Performance: indexes on workspace/foreign keys; auth.uid() evaluated once per query in policies
+create index if not exists announcements_workspace_idx on public.announcements(workspace_id);
+create index if not exists events_workspace_idx on public.events(workspace_id);
+create index if not exists match_selections_squad_member_idx on public.match_selections(squad_member_id);
+create index if not exists member_contacts_auth_user_idx on public.member_contacts(auth_user_id);
+create index if not exists memberships_workspace_idx on public.memberships(workspace_id);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions(user_id);
+create index if not exists push_subscriptions_workspace_idx on public.push_subscriptions(workspace_id);
+create index if not exists run_sheet_items_workspace_idx on public.run_sheet_items(workspace_id);
+create index if not exists squad_members_workspace_idx on public.squad_members(workspace_id);
+create index if not exists tournament_fixtures_workspace_idx on public.tournament_fixtures(workspace_id);
+-- memberships / push_subscriptions policies rewritten to use (select auth.uid())
