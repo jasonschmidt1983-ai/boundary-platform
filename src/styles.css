@@ -180,3 +180,82 @@ svg.brand-mark{display:block;flex-shrink:0;background:none;border-radius:13px;pa
 @media(max-width:620px){.itin-head{flex-direction:column}.form-row{grid-template-columns:1fr}.field.compact{flex:1;min-width:0}}
 @media(max-width:620px){.itin-controls{flex-direction:column}.field.compact{width:100%}}
 .page-content>.itin-panel:first-of-type{margin-top:0}
+
+/* ===== Display settings panel ===== */
+.a11y-wrap{position:relative}
+.a11y-button.with-label{width:auto;padding:0 14px;gap:8px;display:inline-flex;align-items:center;font-weight:700;font-size:15px;background:#fff;border:1px solid #9aabbd;border-radius:10px;color:#082b50}
+.a11y-button.is-changed{box-shadow:inset 0 0 0 2px #ffc72c}
+.auth-tools{position:absolute;top:16px;right:16px;z-index:5}
+.auth-screen{position:relative}
+.a11y-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;background:#fff;color:#172b45;border:1px solid #9aabbd;border-radius:14px;box-shadow:0 12px 40px #08203a40;padding:16px;z-index:60;text-align:left}
+.a11y-head{display:flex;justify-content:space-between;align-items:center}
+.a11y-head h2{margin:0;font-size:19px}
+.a11y-note{margin:2px 0 10px;font-size:14px;color:#4f5f72}
+.a11y-group{border:0;border-top:1px solid #e3e9ef;margin:0;padding:12px 0;display:grid;gap:6px}
+.a11y-label{font-size:14px;font-weight:800;color:#33475c;padding:0;margin-bottom:2px}
+.a11y-size{display:flex;align-items:center;gap:10px}
+.a11y-size button{flex:1;padding:8px}
+.a11y-size output{min-width:52px;text-align:center;font-weight:800;font-size:16px}
+.a11y-toggle{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:6px 0;cursor:pointer}
+.a11y-toggle input{width:22px;height:22px;flex-shrink:0;margin-top:1px;accent-color:#0b4778}
+.a11y-toggle strong{display:block;font-size:15px}
+.a11y-toggle small{display:block;font-size:13px;color:#4f5f72}
+.a11y-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #e3e9ef;padding-top:12px}
+.footer-link{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
+/* ===== Read aloud ===== */
+.read-aloud{display:inline-flex;align-items:center;gap:8px;margin:8px 0}
+.read-aloud[aria-pressed="true"]{background:#082b50;color:#fff}
+.itin-head .read-aloud{margin-top:10px}
+.run-read{margin-bottom:12px}
+/* ===== Game day ===== */
+.gameday h1{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:4px 0 6px;color:#102b49}
+.gd-meta{font-size:17px;color:#33475c;margin:0 0 6px}
+.gd-card{border-radius:16px;padding:18px 20px;margin:14px 0}
+.gd-card h2{margin:0 0 4px;font-size:15px;letter-spacing:1px;text-transform:uppercase}
+.gd-now{background:#082b50;color:#fff}
+.gd-now h2{color:#ffc72c}
+.gd-next{background:#fff;border:2px solid #082b50}
+.gd-next h2{color:#245d8c}
+.gd-title{font-size:clamp(24px,6.5vw,34px);font-weight:800;line-height:1.15;margin:0}
+.gd-time{font-size:20px;font-weight:700;margin:6px 0 0}
+.gd-detail{font-size:17px;margin:8px 0 0}
+.gd-all{margin-top:14px}
+.compact-run li.is-now{background:#fff4df;border-radius:8px;padding-inline:8px}
+.fb-message{white-space:pre-wrap;color:#172b45!important}
+.statement h3{font-size:17px;margin:16px 0 6px}
+.statement ul{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
+.statement p{font-size:15px}
+
+/* ===== Display modes ===== */
+html.a11y-readable body,html.a11y-readable button,html.a11y-readable input,html.a11y-readable select,html.a11y-readable textarea{font-family:'Atkinson Hyperlegible',Verdana,Arial,sans-serif!important;letter-spacing:.01em}
+html.a11y-underline :is(a,.text-button,.back-link,.nav-link span,.footer-link){text-decoration:underline!important;text-underline-offset:3px}
+html.a11y-reduce-motion *,html.a11y-reduce-motion *::before,html.a11y-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+html.a11y-light body,html.a11y-light .app-shell,html.a11y-light .main-area,html.a11y-light .page-content,html.a11y-light .auth-screen{background:#fff!important}
+html.a11y-light :is(.panel,.match-card,.itin-card,.stat-card,.info-card,.timeline-card,.match-hero,.travel-hero,.feature-card,.quiet-callout){background:#fff!important;box-shadow:none!important}
+/* Negative contrast: invert the page, then re-invert the logo so it keeps its colours. */
+html.a11y-negative{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.a11y-negative svg.brand-mark,html.a11y-negative img{filter:invert(1) hue-rotate(180deg)}
+html.a11y-gray{filter:grayscale(1)}
+html.a11y-negative.a11y-gray{filter:invert(1) hue-rotate(180deg) grayscale(1)}
+/* High contrast: black text on white, strong borders, larger focus ring. Dark areas keep white text. */
+html.a11y-hc body,html.a11y-hc .main-area,html.a11y-hc .page-content{background:#fff!important}
+html.a11y-hc .page-content :is(p,span,small,li,label,dt,dd,h1,h2,h3,h4,strong,em,legend,td,th,output,div):not(.gd-now *,.next-match *,.match-date *,.primary-button *,.read-aloud[aria-pressed=true] *){color:#000!important}
+html.a11y-hc .a11y-panel :is(p,span,small,strong,legend,h2){color:#000!important}
+html.a11y-hc :is(.panel,.match-card,.itin-card,.stat-card,.info-card,.timeline-card,.match-hero,.travel-hero,.feature-card,.gd-next,.alerts-card,.modal,.a11y-panel){border:2px solid #000!important;box-shadow:none!important;background:#fff!important}
+html.a11y-hc :is(.field input,.field select,.field textarea,.inline-add input,.member-actions select,.field.compact select,.batting-order-field input){border:2px solid #000!important;color:#000!important}
+html.a11y-hc :is(.secondary-button,.a11y-button.with-label){background:#fff!important;color:#000!important;border:2px solid #000!important}
+html.a11y-hc .primary-button{background:#000!important;color:#fff!important;border:2px solid #000!important}
+html.a11y-hc :is(.text-button,.back-link){color:#000!important;text-decoration:underline!important}
+html.a11y-hc .danger-text{color:#8a0000!important}
+html.a11y-hc :is(.status-tag,.match-status,.match-team,.match-only-tag){background:#fff!important;color:#000!important;border:1.5px solid #000}
+html.a11y-hc :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:4px solid #000!important;outline-offset:3px;box-shadow:0 0 0 7px #ffc72c!important}
+html.a11y-hc .itin-who.warn{background:#fff!important;border:2px solid #000}
+html.a11y-hc .compact-run li:is(.match-only,.is-now){background:#fff!important;border:2px solid #000}
+/* Text size: scale content areas only */
+html.a11y-big :is(.page-content,.auth-card,.toast,.footer){zoom:var(--a11y-zoom,1)}
+@media(max-width:620px){.a11y-panel{position:fixed;top:64px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 80px)}}
+@media(max-width:900px){.content-grid,.travel-grid{grid-template-columns:minmax(0,1fr)}}
+.content-grid>*,.travel-grid>*{min-width:0}
+/* The menu scrolls when it is taller than the screen (small phones, landscape, large text). */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}
+@media(max-height:760px){.sidebar{padding-top:16px;padding-bottom:16px}.sidebar .workspace-label{margin-top:8px}}
