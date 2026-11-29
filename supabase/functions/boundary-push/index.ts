@@ -87,7 +87,11 @@ Deno.serve(async (req) => {
     }
 
     webpush.setVapidDetails(APP_URL, cfg.vapid_public, cfg.vapid_private);
-    const { data: subs } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("workspace_id", workspaceId);
+    // Only people who still have access to this team receive alerts.
+    const { data: memberRows } = await admin.from("memberships").select("user_id").eq("workspace_id", workspaceId);
+    const current = new Set((memberRows || []).map((r) => r.user_id));
+    const { data: allSubs } = await admin.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").eq("workspace_id", workspaceId);
+    const subs = (allSubs || []).filter((s) => current.has(s.user_id));
     const payload = JSON.stringify({ title, body: message, url });
     let sent = 0;
     const dead: string[] = [];

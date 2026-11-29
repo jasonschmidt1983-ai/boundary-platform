@@ -125,3 +125,21 @@ svg.brand-mark{display:block;flex-shrink:0;background:none;border-radius:13px;pa
 .compact-run .text-button{min-height:36px;padding:0}
 .add-step{margin-top:12px;display:inline-flex;align-items:center;gap:8px}
 @media(max-width:620px){.add-step{width:100%;justify-content:center}}
+
+/* Team members */
+.members-panel{grid-column:1/-1}
+.member-list{list-style:none;margin:0;padding:0}
+.member-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #edf1f5}
+.member-info{display:grid;gap:2px;min-width:0}
+.member-info strong{font-size:16px}
+.member-info span{font-size:14px;color:#33475c;overflow-wrap:anywhere}
+.member-info small{font-size:13px;color:#4f5f72}
+.you-tag{font-weight:600;color:#4f5f72}
+.member-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.member-actions select{font-size:16px;min-height:44px;border:1px solid #9aabbd;border-radius:8px;padding:6px 8px;background:#fff}
+.loading-line{font-size:15px;color:#4f5f72}
+.event-with-actions{display:flex;align-items:center;gap:8px}
+.event-with-actions>:first-child{flex:1;min-width:0}
+.announcement-delete{margin-top:6px}
+@media(max-width:620px){.member-list li{flex-direction:column;align-items:stretch}.member-actions{justify-content:space-between}.member-actions select{flex:1}.event-with-actions{flex-direction:column;align-items:stretch}}
+.status-tag{white-space:nowrap}

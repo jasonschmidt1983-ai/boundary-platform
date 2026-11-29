@@ -30,6 +30,53 @@ Deno.serve(async (req) => {
       return json({ error: "Only a team manager or administrator can invite people." }, 403);
     }
 
+    const ASSIGNABLE = ["player", "coach", "captain", "vice_captain", "support", "manager"];
+
+    // List everyone with access to this workspace (managers and admins only).
+    if (body.action === "members") {
+      const { data: rows, error } = await admin.from("memberships")
+        .select("user_id, display_name, role, created_at").eq("workspace_id", workspaceId).order("created_at");
+      if (error) return json({ error: "Team members could not be loaded." }, 500);
+      const { data: contacts } = await admin.from("member_contacts").select("auth_user_id, email").eq("workspace_id", workspaceId);
+      const emailFor = new Map((contacts || []).map((c) => [c.auth_user_id, c.email]));
+      const members = await Promise.all((rows || []).map(async (m) => {
+        let email = emailFor.get(m.user_id) || "";
+        let lastSignIn: string | null = null;
+        const { data: u } = await admin.auth.admin.getUserById(m.user_id);
+        if (u?.user) { email = email || u.user.email || ""; lastSignIn = u.user.last_sign_in_at || null; }
+        return { ...m, email, last_sign_in_at: lastSignIn, is_self: m.user_id === userData.user.id };
+      }));
+      return json({ members });
+    }
+
+    // Change someone's role, or remove their access.
+    if (body.action === "set-role" || body.action === "remove") {
+      const targetId = String(body.user_id || "");
+      if (!targetId) return json({ error: "Choose a team member." }, 400);
+      if (targetId === userData.user.id) return json({ error: "You cannot change or remove your own access." }, 400);
+      const { data: target } = await admin.from("memberships").select("role, display_name")
+        .eq("workspace_id", workspaceId).eq("user_id", targetId).maybeSingle();
+      if (!target) return json({ error: "That person no longer has access." }, 404);
+      if (target.role === "admin" && membership.role !== "admin") {
+        return json({ error: "Only an administrator can change another administrator." }, 403);
+      }
+      if (body.action === "set-role") {
+        const newRole = String(body.role || "");
+        if (!ASSIGNABLE.includes(newRole)) return json({ error: "That role cannot be assigned here." }, 400);
+        const { error } = await admin.from("memberships").update({ role: newRole })
+          .eq("workspace_id", workspaceId).eq("user_id", targetId);
+        if (error) return json({ error: "The role could not be changed." }, 500);
+        await admin.from("member_contacts").update({ role: newRole }).eq("workspace_id", workspaceId).eq("auth_user_id", targetId);
+        const LABELS: Record<string, string> = { player: "a player", coach: "head coach", captain: "captain", vice_captain: "vice-captain", support: "liaison / support", manager: "a team manager" };
+        return json({ success: true, message: `${target.display_name || "Member"} is now ${LABELS[newRole]}.` });
+      }
+      const { error } = await admin.from("memberships").delete().eq("workspace_id", workspaceId).eq("user_id", targetId);
+      if (error) return json({ error: "Access could not be removed." }, 500);
+      await admin.from("push_subscriptions").delete().eq("workspace_id", workspaceId).eq("user_id", targetId);
+      await admin.from("member_contacts").update({ invitation_status: "Removed" }).eq("workspace_id", workspaceId).eq("auth_user_id", targetId);
+      return json({ success: true, message: `${target.display_name || "Member"} no longer has access to Boundary.` });
+    }
+
     if (body.action !== "invite") return json({ error: "Unsupported action." }, 400);
     const displayName = String(body.display_name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
@@ -54,6 +101,19 @@ Deno.serve(async (req) => {
       if (code === "over_email_send_rate_limit" || /rate limit/i.test(msg)) {
         friendly = "Boundary has reached its email limit, so this invitation was not sent. Set up your own email sending in Supabase (Authentication → Emails → SMTP), then try again.";
       } else if (code === "email_exists" || /already been registered|already registered/i.test(msg)) {
+        // Someone who was removed earlier still has an account: restore their access instead.
+        const { data: prior } = await admin.from("member_contacts").select("auth_user_id")
+          .eq("workspace_id", workspaceId).eq("email", email).maybeSingle();
+        if (prior?.auth_user_id) {
+          const { error: restoreError } = await admin.from("memberships").upsert({
+            user_id: prior.auth_user_id, workspace_id: workspaceId, role, display_name: displayName,
+          });
+          if (!restoreError) {
+            await admin.from("member_contacts").update({ role, display_name: displayName, invitation_status: "Active", mobile: mobile || null })
+              .eq("workspace_id", workspaceId).eq("email", email);
+            return json({ success: true, message: `${displayName} already had an account, so their access has been restored. They can sign in now.` });
+          }
+        }
         friendly = "This email already has a Boundary account. Ask them to sign in, or use Forgot password.";
       }
       return json({ error: friendly }, 400);
