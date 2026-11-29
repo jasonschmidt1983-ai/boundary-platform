@@ -151,3 +151,32 @@ svg.brand-mark{display:block;flex-shrink:0;background:none;border-radius:13px;pa
 .run-actions .add-step{margin-top:0}
 .form-help{margin:0;font-size:15px;color:#33475c}
 @media(max-width:620px){.run-actions{flex-direction:column;align-items:stretch}}
+
+/* Travel itineraries */
+.itin-panel{margin-top:18px}
+.itin-controls{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 8px}
+.field.compact{display:grid;gap:4px;font-size:14px;min-width:200px}
+.field.compact select{font-size:16px;min-height:44px;border:1px solid #9aabbd;border-radius:8px;padding:6px 8px;background:#fff}
+.itin-group{margin-top:16px}
+.itin-group-title{font-size:15px;color:#245d8c;margin:0 0 8px}
+.itin-group-title span{color:#4f5f72;font-weight:600}
+.itin-card{border:1px solid #d9e2ec;border-radius:14px;padding:16px;margin-bottom:12px;background:#fff}
+.itin-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.itin-head h3{margin:0;font-size:19px;color:#102b49}
+.itin-route{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0 0;font-size:16px;font-weight:700;color:#33475c}
+.itin-who{display:flex;gap:6px;align-items:flex-start;font-size:14px;color:#33475c;margin:10px 0 0}
+.itin-who svg{flex-shrink:0;margin-top:2px}
+.itin-who.warn{color:#7a4e06;background:#fff4df;border-radius:8px;padding:8px 10px}
+.itin-notes{font-size:15px;color:#33475c;margin:10px 0 0;white-space:pre-wrap}
+.itin-legs{list-style:none;margin:12px 0 0;padding:0}
+.itin-date{font-size:14px;color:#245d8c;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.4px}
+.itin-leg{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid #edf1f5}
+.itin-time{font-weight:800;color:#245d8c;font-size:15px}
+.itin-leg strong{font-size:16px;display:block}
+.itin-fromto{display:block;font-size:15px;color:#33475c;margin-top:2px}
+.itin-leg p{margin:4px 0 0;font-size:15px;color:#4f5f72;white-space:pre-wrap}
+.role-hint{color:#4f5f72;font-size:13px;margin-left:4px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:620px){.itin-head{flex-direction:column}.form-row{grid-template-columns:1fr}.field.compact{flex:1;min-width:0}}
+@media(max-width:620px){.itin-controls{flex-direction:column}.field.compact{width:100%}}
+.page-content>.itin-panel:first-of-type{margin-top:0}
