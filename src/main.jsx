@@ -2,7 +2,7 @@ import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client';
 import { Activity, CalendarDays, Clock, ChevronLeft, ChevronRight, ClipboardList, Clock3, MapPin, Megaphone, Menu, Plane, ShieldCheck, Users, Plus, Bell, LogOut, Eye, Trophy, X, Save, ArrowRight, CircleUserRound, LockKeyhole, RefreshCw, Timer, Accessibility as AccessIcon } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import { DisplaySettings, ReadAloud, applyPrefs, loadPrefs } from './a11y';
+import { DisplaySettings, ReadAloud, applyPrefs, loadPrefs, setVoiceProvider } from './a11y';
 import './styles.css';
 applyPrefs(loadPrefs());
 
@@ -206,6 +206,8 @@ function App(){
   useEffect(()=>{const on=()=>setCanInstall(true);window.addEventListener('boundary-installable',on);return()=>window.removeEventListener('boundary-installable',on);},[]);
   function dismissInstallTip(){try{localStorage.setItem('boundary-install-dismissed',String(Date.now()+14*86400000));}catch(_e){}setInstallTip(false);}
   async function installNow(){if(!deferredInstall)return;deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);deferredInstall=null;setCanInstall(false);if(r?.outcome==='accepted')flash('Boundary is on your Home Screen. Open it from the new icon.');}
+  // Scotty read-aloud through the boundary-voice function; returns null so the phone voice is used instead.
+  useEffect(()=>{if(!session||!profile){setVoiceProvider(null);return;}setVoiceProvider(async text=>{const {data,error}=await supabase.functions.invoke('boundary-voice',{body:{text,workspace_id:WORKSPACE_ID}});return error||!data?.url?null:data.url;});},[session,profile]);
   async function signOut(){try{if(pushSupported&&pushState==='on'){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await supabase.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}}}catch(_e){}setPushState('checking');const uid=session?.user?.id;if(uid){localStorage.removeItem(cacheKey(uid));localStorage.removeItem(profileKey(uid));}setOfflineSince(null);await supabase.auth.signOut();setProfile(null);setPage('overview');}
   async function inviteMember(e){e.preventDefault();setInviteBusy(true);const r=await callInvite({action:'invite',...inviteForm});setInviteBusy(false);if(r.error)return flash(r.error);setInviteForm({display_name:'',email:'',mobile:'',role:'player'});flash(r.message&&r.message!=='Invitation sent.'?r.message:'Invitation sent. They will get an email to set their password.');loadData();loadMembers();}
   async function addEvent(e){e.preventDefault();const {date,...eventFields}=eventForm;const {error}=editingEvent?await supabase.from('events').update({...eventFields,event_date:date}).eq('id',editingEvent.id):await supabase.from('events').insert({...eventFields,workspace_id:WORKSPACE_ID,event_date:date}).select();if(error)return flash(isNetworkError(error)?'You are offline. Changes can be saved once you reconnect.':error.message);setModal('');setEventForm({title:'',date:'',time:'',location:'',type:'Training',note:''});flash(editingEvent?'Event updated.':'Event published to the team.');setEditingEvent(null);loadData();}

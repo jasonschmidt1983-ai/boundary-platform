@@ -91,25 +91,53 @@ export function DisplaySettings({ onOpenStatement, compact = false }) {
   </div>;
 }
 
-// Read aloud using the phone's built-in speech. One item speaks at a time.
+// Read aloud. Uses Scotty (recorded by the server through ElevenLabs) when available, and the
+// phone's own voice when offline or if Scotty is unavailable. One item speaks at a time.
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-let activeStop = null;
+const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAADAAABZwAMjIyMjIyMjJFRUVFRUVFRVhYWFhYWFhYampqampqampqfX19fX19fX2QkJCQkJCQkKKioqKioqKiorW1tbW1tbW1yMjIyMjIyMja2tra2tra2trt7e3t7e3t7f//////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDNwAAAAAAAAWcHqGxZwAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+let voiceProvider = null;          // async (text) => url | null, set by the app once signed in
+export function setVoiceProvider(fn) { voiceProvider = fn; }
+let player = null, activeStop = null;
+function phoneVoice(text, onEnd) {
+  if (!canSpeak) { onEnd(); return false; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  u.voice = voices.find(v => v.lang === 'en-AU') || voices.find(v => v.lang?.startsWith('en')) || null;
+  u.lang = u.voice?.lang || 'en-AU'; u.rate = 0.95;
+  u.onend = u.onerror = onEnd;
+  window.speechSynthesis.speak(u);
+  return true;
+}
 export function ReadAloud({ getText, label = 'Read aloud', className = '' }) {
-  const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => { if (speaking) window.speechSynthesis.cancel(); }, [speaking]);
-  if (!canSpeak) return null;
-  const stop = () => { window.speechSynthesis.cancel(); setSpeaking(false); };
-  const start = () => {
+  const [state, setState] = useState('idle'); // idle | loading | playing | tap
+  const pending = useRef(null);
+  useEffect(() => () => { if (activeStop === stopRef.current) activeStop?.(); }, []);
+  const stopRef = useRef(null);
+  if (!canSpeak && !voiceProvider) return null;
+  const stop = () => { try { player?.pause(); } catch { /* ignore */ } if (canSpeak) window.speechSynthesis.cancel(); pending.current = null; setState('idle'); };
+  stopRef.current = stop;
+  const done = () => { setState('idle'); if (activeStop === stop) activeStop = null; };
+  const playUrl = url => { player.src = url; player.onended = done; player.onerror = done; return player.play().then(() => setState('playing')); };
+  const start = async () => {
+    if (state === 'tap' && pending.current) { const p = pending.current; pending.current = null; if (p.url) playUrl(p.url).catch(done); else { setState('playing'); phoneVoice(p.text, done); } return; }
     if (activeStop) activeStop();
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.');
-    const voices = window.speechSynthesis.getVoices();
-    u.voice = voices.find(v => v.lang === 'en-AU') || voices.find(v => v.lang?.startsWith('en')) || null;
-    u.lang = u.voice?.lang || 'en-AU'; u.rate = 0.95;
-    u.onend = u.onerror = () => { setSpeaking(false); if (activeStop === stop) activeStop = null; };
-    activeStop = stop; setSpeaking(true); window.speechSynthesis.speak(u);
+    activeStop = stop;
+    const text = String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.';
+    if (!voiceProvider || !navigator.onLine) { setState('playing'); phoneVoice(text, done); return; }
+    // Unlock audio during the tap (iPhones only allow sound that starts from a tap).
+    if (!player) player = new Audio();
+    player.src = SILENT; player.play().catch(() => {});
+    setState('loading');
+    let url = null;
+    try { url = await voiceProvider(text); } catch { url = null; }
+    if (activeStop !== stop) return; // stopped or replaced while loading
+    if (url) { playUrl(url).catch(() => { pending.current = { url }; setState('tap'); }); return; }
+    setState('playing');
+    if (!phoneVoice(text, done)) done();
   };
-  return <button type="button" className={'secondary-button read-aloud ' + className} aria-pressed={speaking} onClick={speaking ? stop : start}>
-    {speaking ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {speaking ? 'Stop reading' : label}
+  const busy = state === 'loading' || state === 'playing';
+  return <button type="button" className={'secondary-button read-aloud ' + className} aria-pressed={busy} onClick={busy ? stop : start}>
+    {busy ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {state === 'loading' ? 'Getting Scotty… (tap to stop)' : state === 'playing' ? 'Stop reading' : state === 'tap' ? 'Tap to play' : label}
   </button>;
 }
