@@ -282,3 +282,12 @@ html.a11y-hc .my-status *{color:#000!important}
 .code-digits{font-size:26px;font-weight:800;letter-spacing:4px;color:#082b50}
 .signin-code textarea{width:100%;font-size:15px;border:1px solid #9aabbd;border-radius:8px;padding:8px;margin:6px 0 8px;font-family:inherit}
 .member-list li{flex-wrap:wrap}
+
+/* Home Screen / alerts prompt */
+.install-card{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;background:#fff;border:2px solid #ffc72c;border-left-width:6px;border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.install-card h2{margin:0 0 6px;font-size:19px;color:#102b49}
+.install-card p{margin:0 0 6px;font-size:15px;color:#33475c}
+.install-card ol{margin:6px 0 0;padding-left:22px;font-size:16px;line-height:1.6}
+.install-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0}
+@media(max-width:620px){.install-card{flex-direction:column;align-items:stretch}}
+html.a11y-hc .install-card{border:3px solid #000!important}
