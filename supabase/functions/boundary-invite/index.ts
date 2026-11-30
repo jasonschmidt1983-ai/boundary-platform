@@ -49,6 +49,25 @@ Deno.serve(async (req) => {
       return json({ members });
     }
 
+    // Administrator only: create a one-time sign-in code for a team member, to share in person or by message.
+    // Nothing is emailed, so work email link scanners cannot use it up.
+    if (body.action === "signin-code") {
+      if (membership.role !== "admin") return json({ error: "Only an administrator can create sign-in codes." }, 403);
+      const targetId = String(body.user_id || "");
+      if (!targetId || targetId === userData.user.id) return json({ error: "Choose a team member." }, 400);
+      const { data: target } = await admin.from("memberships").select("role, display_name")
+        .eq("workspace_id", workspaceId).eq("user_id", targetId).maybeSingle();
+      if (!target) return json({ error: "That person no longer has access." }, 404);
+      if (target.role === "admin") return json({ error: "Sign-in codes cannot be created for administrators." }, 403);
+      const { data: u } = await admin.auth.admin.getUserById(targetId);
+      const targetEmail = u?.user?.email;
+      if (!targetEmail) return json({ error: "That account has no email address." }, 400);
+      const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "recovery", email: targetEmail });
+      const code = (link as { properties?: { email_otp?: string } } | null)?.properties?.email_otp;
+      if (linkError || !code) return json({ error: "A sign-in code could not be created. Please try again." }, 500);
+      return json({ code, email: targetEmail, name: target.display_name || targetEmail });
+    }
+
     // Change someone's role, or remove their access.
     if (body.action === "set-role" || body.action === "remove") {
       const targetId = String(body.user_id || "");
