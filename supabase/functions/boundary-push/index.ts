@@ -90,6 +90,7 @@ Deno.serve(async (req) => {
         body: `${name} has signed in for the first time (${roleLabel[membership.role] || "Team member"}).`,
         url: APP_URL,
       });
+      webpush.setVapidDetails(APP_URL, cfg.vapid_public, cfg.vapid_private); // sign the alert, or Apple/Google reject it
       let sent = 0;
       const dead: string[] = [];
       await Promise.all((managerSubs || []).map(async (s) => {
