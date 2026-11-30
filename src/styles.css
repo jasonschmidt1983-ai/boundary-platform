@@ -291,3 +291,8 @@ html.a11y-hc .my-status *{color:#000!important}
 .install-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0}
 @media(max-width:620px){.install-card{flex-direction:column;align-items:stretch}}
 html.a11y-hc .install-card{border:3px solid #000!important}
+
+/* Welcome pop-up */
+.welcome-pop p{margin:0 0 .75rem}
+.welcome-pop ul{margin:0 0 1rem;padding-left:1.2rem;display:grid;gap:.55rem;line-height:1.45}
+.welcome-pop .read-aloud{margin-bottom:.75rem}
