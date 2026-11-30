@@ -91,53 +91,130 @@ export function DisplaySettings({ onOpenStatement, compact = false }) {
   </div>;
 }
 
-// Read aloud. Uses Scotty (recorded by the server through ElevenLabs) when available, and the
-// phone's own voice when offline or if Scotty is unavailable. One item speaks at a time.
+// Read aloud. Fixed phrases (selection status, times, standard run-sheet steps) play Scotty's
+// pre-recorded voice. Anything typed by managers (match names, details, announcements) uses the
+// phone's own voice. No server or API key is involved; clips are saved on the phone after first use.
 const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAADAAABZwAMjIyMjIyMjJFRUVFRUVFRVhYWFhYWFhYampqampqampqfX19fX19fX2QkJCQkJCQkKKioqKioqKiorW1tbW1tbW1yMjIyMjIyMja2tra2tra2trt7e3t7e3t7f//////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDNwAAAAAAAAWcHqGxZwAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
-let voiceProvider = null;          // async (text) => url | null, set by the app once signed in
-export function setVoiceProvider(fn) { voiceProvider = fn; }
-let player = null, activeStop = null;
+const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
+const CLIP_REMOTE = 'https://hjtpfnodnnssisekyfkz.supabase.co/storage/v1/object/public/voice-clips/scotty/';
+const CLIP_LOCAL = (import.meta.env.BASE_URL || './') + 'voice/';
+const LOCAL_CLIPS = /^(n\d+|hundred|and)$/;
+const clipUrl = k => (LOCAL_CLIPS.test(k) ? CLIP_LOCAL : CLIP_REMOTE) + k + '.mp3';
+// Exact sentences Scotty can say (lower case, no full stop).
+const PHRASES = {
+  'you are selected': 'sel_in', 'you are not selected for this match': 'sel_out',
+  'the team for this match has not been published yet': 'sel_pending', 'no match is scheduled yet': 'no_match',
+  'now': 'now', 'next': 'next', 'next match': 'next_match', 'game-day plan': 'gd_plan', 'game-day run sheet': 'run_sheet',
+  'innings break': 'innings_break', 'after match': 'after_match', 'after the match': 'after_match',
+  'manager and support staff arrive': 't_staff', 'player arrival and change rooms': 't_arrival', 'move to team tent': 't_tent',
+  'equipment set-up': 't_equip', 'match paperwork': 't_paper', 'warm-up': 't_warm', 'team briefing': 't_brief',
+  'final preparations and toss': 't_toss', 'match commences': 't_start', 'team regroup': 't_regroup', 'debrief and pack-up': 't_debrief',
+};
+export function numberClips(n) {
+  n = Math.round(Number(n));
+  if (!(n >= 0) || n > 199) return null;
+  const out = [];
+  if (n >= 100) { out.push('hundred'); n -= 100; if (!n) return out; out.push('and'); }
+  if (n <= 20) out.push('n' + n); else { out.push('n' + Math.floor(n / 10) * 10); if (n % 10) out.push('n' + (n % 10)); }
+  return out;
+}
+export function timeClips(t) {
+  const m = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?$/i.exec(String(t).trim());
+  if (!m) return null;
+  const h = +m[1], min = +(m[2] || 0);
+  if (h < 1 || h > 12 || min > 59) return null;
+  const out = numberClips(h);
+  if (min) { if (min < 10) out.push('oh'); out.push(...numberClips(min)); }
+  out.push(m[3].toLowerCase() === 'a' ? 'am' : 'pm');
+  return out;
+}
+// Splits text into sentences and decides, for each, Scotty clips or phone voice.
+export function planSpeech(text) {
+  const parts = [];
+  const add = (type, v) => { const last = parts[parts.length - 1]; if (last && last.type === type) { if (type === 'clips') last.keys.push('_pause', ...v); else last.text += ' ' + v; } else parts.push(type === 'clips' ? { type, keys: [...v] } : { type, text: v }); };
+  for (const raw of String(text).split(/(?<=[.!?:])\s+/)) {
+    const sentence = raw.trim(); if (!sentence) continue;
+    const key = sentence.replace(/[.!?:]+$/, '').trim().toLowerCase();
+    let keys = PHRASES[key] ? [PHRASES[key]] : timeClips(key);
+    const bat = /^you are selected, batting (\d{1,2})$/.exec(key);
+    if (bat) keys = ['sel_bat', ...numberClips(bat[1])];
+    if (keys) add('clips', keys); else add('speak', sentence);
+  }
+  return parts;
+}
+let ctx = null; const buffers = {};
+async function loadClip(k) {
+  if (buffers[k]) return buffers[k];
+  const url = clipUrl(k);
+  let res = null, store = null;
+  try { store = await caches.open('boundary-voice-v1'); res = await store.match(url); } catch { store = null; }
+  if (!res) { res = await fetch(url); if (!res.ok) throw new Error('clip ' + k); try { await store?.put(url, res.clone()); } catch { /* storage full */ } }
+  buffers[k] = await ctx.decodeAudioData(await res.arrayBuffer());
+  return buffers[k];
+}
 function phoneVoice(text, onEnd) {
-  if (!canSpeak) { onEnd(); return false; }
-  window.speechSynthesis.cancel();
+  if (!canSpeak) { onEnd(); return; }
   const u = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
   u.voice = voices.find(v => v.lang === 'en-AU') || voices.find(v => v.lang?.startsWith('en')) || null;
   u.lang = u.voice?.lang || 'en-AU'; u.rate = 0.95;
   u.onend = u.onerror = onEnd;
   window.speechSynthesis.speak(u);
-  return true;
 }
+let activeStop = null;
 export function ReadAloud({ getText, label = 'Read aloud', className = '' }) {
-  const [state, setState] = useState('idle'); // idle | loading | playing | tap
-  const pending = useRef(null);
-  useEffect(() => () => { if (activeStop === stopRef.current) activeStop?.(); }, []);
+  const [state, setState] = useState('idle'); // idle | playing
+  const run = useRef(0);
   const stopRef = useRef(null);
-  if (!canSpeak && !voiceProvider) return null;
-  const stop = () => { try { player?.pause(); } catch { /* ignore */ } if (canSpeak) window.speechSynthesis.cancel(); pending.current = null; setState('idle'); };
+  useEffect(() => () => { if (activeStop === stopRef.current) activeStop?.(); }, []);
+  if (!canSpeak && !AC) return null;
+  const stop = () => {
+    run.current++;
+    for (const src of stopRef.sources || []) { try { src.stop(); } catch { /* already stopped */ } }
+    if (canSpeak) window.speechSynthesis.cancel();
+    if (activeStop === stop) activeStop = null;
+    setState('idle');
+  };
   stopRef.current = stop;
-  const done = () => { setState('idle'); if (activeStop === stop) activeStop = null; };
-  const playUrl = url => { player.src = url; player.onended = done; player.onerror = done; return player.play().then(() => setState('playing')); };
   const start = async () => {
-    if (state === 'tap' && pending.current) { const p = pending.current; pending.current = null; if (p.url) playUrl(p.url).catch(done); else { setState('playing'); phoneVoice(p.text, done); } return; }
     if (activeStop) activeStop();
     activeStop = stop;
-    const text = String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.';
-    if (!voiceProvider || !navigator.onLine) { setState('playing'); phoneVoice(text, done); return; }
-    // Unlock audio during the tap (iPhones only allow sound that starts from a tap).
-    if (!player) player = new Audio();
-    player.src = SILENT; player.play().catch(() => {});
-    setState('loading');
-    let url = null;
-    try { url = await voiceProvider(text); } catch { url = null; }
-    if (activeStop !== stop) return; // stopped or replaced while loading
-    if (url) { playUrl(url).catch(() => { pending.current = { url }; setState('tap'); }); return; }
+    const id = ++run.current;
+    const alive = () => run.current === id;
     setState('playing');
-    if (!phoneVoice(text, done)) done();
+    // Unlock sound during the tap (iPhones only allow audio that starts from a tap).
+    if (AC) { if (!ctx) ctx = new AC(); try { await ctx.resume(); } catch { /* ignore */ } }
+    if (canSpeak) { window.speechSynthesis.cancel(); const w = new SpeechSynthesisUtterance(''); w.volume = 0; window.speechSynthesis.speak(w); }
+    const text = String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.';
+    const parts = planSpeech(text);
+    // Fetch every clip first so the reading flows without gaps.
+    if (AC) await Promise.all(parts.filter(p => p.type === 'clips').flatMap(p => p.keys).filter(k => k !== '_pause').map(k => loadClip(k).catch(() => null)));
+    for (const p of parts) {
+      if (!alive()) return;
+      if (p.type === 'clips') {
+        const bufs = AC ? p.keys.map(k => k === '_pause' ? 'pause' : buffers[k]) : [];
+        if (!bufs.length || bufs.some(b => !b)) { // a clip is missing (e.g. offline first time): phone voice instead
+          await new Promise(r => phoneVoice(p.text || clipsText(p.keys), r)); continue;
+        }
+        await new Promise(r => {
+          let t = ctx.currentTime + 0.05; const sources = [];
+          bufs.forEach((b, i) => { if (b === 'pause') { t += 0.35; return; } const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(t); t += b.duration + (i < bufs.length - 1 ? 0.04 : 0.25); sources.push(src); });
+          stopRef.sources = sources;
+          sources[sources.length - 1].onended = r;
+          setTimeout(r, (t - ctx.currentTime) * 1000 + 600); // safety net
+        });
+      } else {
+        await new Promise(r => phoneVoice(p.text, r));
+      }
+    }
+    if (alive()) stop();
   };
-  const busy = state === 'loading' || state === 'playing';
+  const busy = state === 'playing';
   return <button type="button" className={'secondary-button read-aloud ' + className} aria-pressed={busy} onClick={busy ? stop : start}>
-    {busy ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {state === 'loading' ? 'Getting Scotty… (tap to stop)' : state === 'playing' ? 'Stop reading' : state === 'tap' ? 'Tap to play' : label}
+    {busy ? <Square size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {busy ? 'Stop reading' : label}
   </button>;
 }
+// Words for clips, used only if a recording cannot be loaded.
+const CLIP_WORDS = Object.fromEntries(Object.entries(PHRASES).map(([w, k]) => [k, w]));
+Object.assign(CLIP_WORDS, { sel_bat: 'you are selected, batting', oh: 'oh', am: 'a m', pm: 'p m', hundred: 'one hundred', and: 'and' });
+function clipsText(keys) { return keys.filter(k => k !== '_pause').map(k => CLIP_WORDS[k] || (k.startsWith('n') ? k.slice(1) : k)).join(' ') + '.'; }
