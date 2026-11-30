@@ -152,14 +152,23 @@ async function loadClip(k) {
   buffers[k] = await ctx.decodeAudioData(await res.arrayBuffer());
   return buffers[k];
 }
+let primed = null; // the silent warm-up utterance, if one is still queued
 function phoneVoice(text, onEnd) {
   if (!canSpeak) { onEnd(); return; }
+  let finished = false;
+  const finish = () => { if (finished) return; finished = true; clearTimeout(guard); clearTimeout(noStart); onEnd(); };
   const u = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
   u.voice = voices.find(v => v.lang === 'en-AU') || voices.find(v => v.lang?.startsWith('en')) || null;
   u.lang = u.voice?.lang || 'en-AU'; u.rate = 0.95;
-  u.onend = u.onerror = onEnd;
-  window.speechSynthesis.speak(u);
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onend = u.onerror = finish;
+  // Never leave the button stuck: give up if speech does not start, or runs far too long.
+  const guard = setTimeout(finish, 4000 + text.length * 120);
+  const noStart = setTimeout(() => { if (!started) { window.speechSynthesis.cancel(); finish(); } }, 3500);
+  if (primed) { primed = null; window.speechSynthesis.cancel(); setTimeout(() => window.speechSynthesis.speak(u), 60); }
+  else window.speechSynthesis.speak(u);
 }
 let activeStop = null;
 export function ReadAloud({ getText, label = 'Read aloud', className = '' }) {
@@ -176,38 +185,51 @@ export function ReadAloud({ getText, label = 'Read aloud', className = '' }) {
     setState('idle');
   };
   stopRef.current = stop;
-  const start = async () => {
+  const start = () => {
     if (activeStop) activeStop();
     activeStop = stop;
     const id = ++run.current;
     const alive = () => run.current === id;
     setState('playing');
-    // Unlock sound during the tap (iPhones only allow audio that starts from a tap).
-    if (AC) { if (!ctx) ctx = new AC(); try { await ctx.resume(); } catch { /* ignore */ } }
-    if (canSpeak) { window.speechSynthesis.cancel(); const w = new SpeechSynthesisUtterance(''); w.volume = 0; window.speechSynthesis.speak(w); }
     const text = String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.';
     const parts = planSpeech(text);
-    // Fetch every clip first so the reading flows without gaps.
-    if (AC) await Promise.all(parts.filter(p => p.type === 'clips').flatMap(p => p.keys).filter(k => k !== '_pause').map(k => loadClip(k).catch(() => null)));
-    for (const p of parts) {
-      if (!alive()) return;
-      if (p.type === 'clips') {
-        const bufs = AC ? p.keys.map(k => k === '_pause' ? 'pause' : buffers[k]) : [];
-        if (!bufs.length || bufs.some(b => !b)) { // a clip is missing (e.g. offline first time): phone voice instead
-          await new Promise(r => phoneVoice(p.text || clipsText(p.keys), r)); continue;
-        }
-        await new Promise(r => {
-          let t = ctx.currentTime + 0.05; const sources = [];
-          bufs.forEach((b, i) => { if (b === 'pause') { t += 0.35; return; } const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(t); t += b.duration + (i < bufs.length - 1 ? 0.04 : 0.25); sources.push(src); });
-          stopRef.sources = sources;
-          sources[sources.length - 1].onended = r;
-          setTimeout(r, (t - ctx.currentTime) * 1000 + 600); // safety net
-        });
-      } else {
-        await new Promise(r => phoneVoice(p.text, r));
-      }
+    // Everything below up to the first await runs inside the tap, which iPhones require for sound.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ } // play even when the phone is on silent
+    if (AC) {
+      if (!ctx) ctx = new AC();
+      ctx.resume().catch(() => {});
+      try { const b = ctx.createBuffer(1, 1, 22050); const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); } catch { /* ignore */ }
     }
-    if (alive()) stop();
+    if (canSpeak) window.speechSynthesis.cancel();
+    let first = null;
+    if (parts[0]?.type === 'speak') first = new Promise(r => phoneVoice(parts[0].text, r)); // speak straight away, in the tap
+    else if (canSpeak && parts.some(p => p.type === 'speak')) { primed = new SpeechSynthesisUtterance(' '); primed.volume = 0; window.speechSynthesis.speak(primed); }
+    // Fetch the recordings while the phone voice (if any) is already talking.
+    const loading = AC ? Promise.all(parts.filter(p => p.type === 'clips').flatMap(p => p.keys).filter(k => k !== '_pause').map(k => loadClip(k).catch(() => null))) : Promise.resolve();
+    (async () => {
+      if (first) await first;
+      await loading;
+      for (const p of parts.slice(first ? 1 : 0)) {
+        if (!alive()) return;
+        if (p.type === 'clips') {
+          const bufs = AC ? p.keys.map(k => k === '_pause' ? 'pause' : buffers[k]) : [];
+          if (!bufs.length || bufs.some(b => !b)) { // a recording could not be loaded (e.g. offline first time): phone voice instead
+            await new Promise(r => phoneVoice(clipsText(p.keys), r)); continue;
+          }
+          if (ctx.state !== 'running') { try { await ctx.resume(); } catch { /* ignore */ } }
+          await new Promise(r => {
+            let t = ctx.currentTime + 0.05; const sources = [];
+            bufs.forEach((b, i) => { if (b === 'pause') { t += 0.35; return; } const src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(t); t += b.duration + (i < bufs.length - 1 ? 0.04 : 0.25); sources.push(src); });
+            stopRef.sources = sources;
+            sources[sources.length - 1].onended = r;
+            setTimeout(r, (t - ctx.currentTime) * 1000 + 600); // safety net
+          });
+        } else {
+          await new Promise(r => phoneVoice(p.text, r));
+        }
+      }
+      if (alive()) stop();
+    })();
   };
   const busy = state === 'playing';
   return <button type="button" className={'secondary-button read-aloud ' + className} aria-pressed={busy} onClick={busy ? stop : start}>
