@@ -112,6 +112,15 @@ function App(){
     if(session)getProfile();else setProfile(null);
   },[session]);
   useEffect(()=>{if(session&&profile)loadData();},[session,profile,loadData]);
+   // Client retries are safe: the edge function records one event per member/workspace.
+   const firstSignInReported=useRef(new Set());
+   useEffect(()=>{
+     if(!session?.user||!profile||firstSignInReported.current.has(session.user.id))return;
+     firstSignInReported.current.add(session.user.id);
+     supabase.functions.invoke('boundary-push',{body:{action:'first-sign-in',workspace_id:WORKSPACE_ID}})
+       .then(({error})=>{if(error)firstSignInReported.current.delete(session.user.id);})
+       .catch(()=>firstSignInReported.current.delete(session.user.id));
+   },[session,profile]);
   useEffect(()=>{
     if(!session||!profile)return;
     const channel=supabase.channel('boundary-workspace-'+WORKSPACE_ID)
