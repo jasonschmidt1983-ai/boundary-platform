@@ -296,3 +296,4 @@ html.a11y-hc .install-card{border:3px solid #000!important}
 .welcome-pop p{margin:0 0 .75rem}
 .welcome-pop ul{margin:0 0 1rem;padding-left:1.2rem;display:grid;gap:.55rem;line-height:1.45}
 .welcome-pop .read-aloud{margin-bottom:.75rem}
+.welcome-pop .full+.full{margin-top:.6rem}
