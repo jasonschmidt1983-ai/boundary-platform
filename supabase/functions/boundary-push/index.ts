@@ -57,6 +57,58 @@ Deno.serve(async (req) => {
     if (!cfg) return json({ error: "Alerts are not configured yet." }, 500);
 
     if (body.action === "public-key") return json({ publicKey: cfg.vapid_public });
+
+    // Idempotent first sign-in notification: one event per member/workspace.
+    if (body.action === "first-sign-in") {
+      const { data: firstEvent, error: firstError } = await admin
+        .from("first_sign_in_notifications")
+        .insert({ workspace_id: workspaceId, user_id: userData.user.id })
+        .select("id")
+        .maybeSingle();
+      if (firstError) {
+        if (firstError.code === "23505") return json({ success: true, already_notified: true, sent: 0 });
+        console.error("First sign-in event could not be recorded:", firstError);
+        return json({ error: "The first sign-in could not be recorded." }, 500);
+      }
+      if (!firstEvent) return json({ success: true, already_notified: true, sent: 0 });
+
+      const { data: managers } = await admin.from("memberships").select("user_id")
+        .eq("workspace_id", workspaceId).in("role", MANAGERS).neq("user_id", userData.user.id);
+      const managerIds = (managers || []).map((m) => m.user_id);
+      if (!managerIds.length) return json({ success: true, sent: 0 });
+
+      const { data: managerSubs } = await admin.from("push_subscriptions")
+        .select("id, user_id, endpoint, p256dh, auth")
+        .eq("workspace_id", workspaceId).in("user_id", managerIds);
+      const name = String(membership.display_name || "A new team member").trim().slice(0, 80);
+      const roleLabel: Record<string, string> = {
+        player: "Player", coach: "Coach", captain: "Captain",
+        vice_captain: "Vice-captain", support: "Support", manager: "Manager", admin: "Administrator",
+      };
+      const payload = JSON.stringify({
+        title: "New Boundary member",
+        body: `${name} has signed in for the first time (${roleLabel[membership.role] || "Team member"}).`,
+        url: APP_URL,
+      });
+      let sent = 0;
+      const dead: string[] = [];
+      await Promise.all((managerSubs || []).map(async (s) => {
+        try {
+          await webpush.sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            payload,
+            { TTL: 86400, urgency: "normal" },
+          );
+          sent++;
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) dead.push(s.id);
+        }
+      }));
+      if (dead.length) await admin.from("push_subscriptions").delete().in("id", dead);
+      return json({ success: true, sent, devices: (managerSubs || []).length });
+    }
+
     if (body.action !== "notify") return json({ error: "Unsupported action." }, 400);
 
     const kind = String(body.kind || "");
