@@ -6,7 +6,7 @@ import { Accessibility, Square, Volume2, X } from 'lucide-react';
 
 const KEY = 'boundary-display';
 const SIZES = [1, 1.12, 1.25, 1.4, 1.6];
-export const DEFAULT_PREFS = { size: 0, contrast: 'standard', grayscale: false, lightBg: false, underline: false, readable: false, reduceMotion: false };
+export const DEFAULT_PREFS = { size: 0, contrast: 'standard', grayscale: false, lightBg: false, underline: false, readable: false, reduceMotion: false, voice: 'phone' };
 
 export function loadPrefs() {
   try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULT_PREFS }; }
@@ -72,6 +72,10 @@ export function DisplaySettings({ onOpenStatement, compact = false }) {
           <button type="button" className="secondary-button" onClick={() => update({ size: Math.min(SIZES.length - 1, prefs.size + 1) })} disabled={prefs.size === SIZES.length - 1}>Increase text</button>
         </div>
       </div>
+      <fieldset className="a11y-group"><legend className="a11y-label">Read-aloud voice</legend>
+        {[['phone', 'Phone voice only', 'One steady voice for everything'], ['scotty', 'Scotty where possible', 'Scotty reads times, team selection and standard steps; your phone reads the rest']].map(([v, l, h]) =>
+          <label key={v} className="a11y-toggle" htmlFor={'a11y-v-' + v}><input id={'a11y-v-' + v} type="radio" name="a11y-voice" checked={prefs.voice === v} onChange={() => update({ voice: v })} /><span><strong>{l}</strong><small>{h}</small></span></label>)}
+      </fieldset>
       <fieldset className="a11y-group"><legend className="a11y-label">Contrast</legend>
         {[['standard', 'Standard'], ['high', 'High contrast', 'Black text, strong borders'], ['negative', 'Negative contrast', 'Light text on a dark background']].map(([v, l, h]) =>
           <label key={v} className="a11y-toggle" htmlFor={'a11y-c-' + v}><input id={'a11y-c-' + v} type="radio" name="a11y-contrast" checked={prefs.contrast === v} onChange={() => update({ contrast: v })} /><span><strong>{l}</strong>{h && <small>{h}</small>}</span></label>)}
@@ -192,7 +196,7 @@ export function ReadAloud({ getText, label = 'Read aloud', className = '' }) {
     const alive = () => run.current === id;
     setState('playing');
     const text = String(getText() || '').replace(/\s+/g, ' ').trim() || 'Nothing to read yet.';
-    const parts = planSpeech(text);
+    const parts = loadPrefs().voice === 'scotty' ? planSpeech(text) : [{ type: 'speak', text }];
     // Everything below up to the first await runs inside the tap, which iPhones require for sound.
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones */ } // play even when the phone is on silent
     if (AC) {
