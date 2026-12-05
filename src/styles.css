@@ -327,3 +327,7 @@ html.a11y-hc .install-card{border:3px solid #000!important}
 html.a11y-hc .avail-btn{border:3px solid #000!important;background:#fff!important;color:#000!important}
 html.a11y-hc .avail-btn.is-on{background:#000!important;color:#fff!important}
 html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#fff!important;color:#000!important;border:1.5px solid #000}
+
+/* Show password */
+.show-pw{display:flex;align-items:center;gap:8px;font-size:13px;color:#33475e;margin:10px 0 4px;min-height:44px}
+.show-pw input{width:20px;height:20px}
