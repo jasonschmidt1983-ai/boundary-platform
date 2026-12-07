@@ -42,9 +42,10 @@ Deno.serve(async (req) => {
       const members = await Promise.all((rows || []).map(async (m) => {
         let email = emailFor.get(m.user_id) || "";
         let lastSignIn: string | null = null;
+        let invitedAt: string | null = null;
         const { data: u } = await admin.auth.admin.getUserById(m.user_id);
-        if (u?.user) { email = email || u.user.email || ""; lastSignIn = u.user.last_sign_in_at || null; }
-        return { ...m, email, last_sign_in_at: lastSignIn, is_self: m.user_id === userData.user.id };
+        if (u?.user) { email = email || u.user.email || ""; lastSignIn = u.user.last_sign_in_at || null; invitedAt = u.user.invited_at || u.user.created_at || null; }
+        return { ...m, email, last_sign_in_at: lastSignIn, invited_at: invitedAt, is_self: m.user_id === userData.user.id };
       }));
       return json({ members });
     }
