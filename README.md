@@ -8,9 +8,11 @@ Boundary is a responsive team coordination platform, starting with Blind Cricket
 
 The front end now supports Supabase email/password sign-in, shared team data, realtime refreshes and role-aware run-sheet views. The database schema and row-level security policies are in `supabase/schema.sql`.
 
-The app will show a setup screen until Supabase credentials are added to the deployment. It is not ready for real team use until the database setup and first administrator membership are complete and tested.
+Boundary is live and in testing with Blind Cricket ACT. The Supabase backend is connected, sign-in works, and invitation emails have been sent and accepted. Jespah Soegeng tested the app on 7 December 2026: it is screen reader compatible and the built-in reader worked well. A navigation test with a totally blind user is still to come. Feedback from testers so far has been positive. A Blind Cricket ACT board decision on adopting Boundary is pending (8 December 2026). Boundary has not been through a formal accessibility certification.
 
 ## Set up the shared backend
+
+The live Blind Cricket ACT deployment is already configured. The steps below are for setting up a new deployment or rebuilding the backend.
 
 1. Create a Supabase project at https://supabase.com/dashboard.
 2. In the new project, open **SQL Editor**, create a query, paste the full contents of `supabase/schema.sql`, and run it.
@@ -91,7 +93,7 @@ https://jasonschmidt1983-ai.github.io/boundary-platform/
 
 ## Before operational use
 
-Test with separate accounts for each role. Confirm that a player cannot see manager-only run-sheet items or edit team data. Test VoiceOver and TalkBack, keyboard-only use, password recovery and account invitation. Back up the database and review the privacy policy before inviting the full team.
+Testing so far: invitation delivery and acceptance work, and a screen reader test passed on 7 December 2026. Still to do before full team use: test with separate accounts for each role and confirm that a player cannot see manager-only run-sheet items or edit team data; test VoiceOver and TalkBack end to end; test keyboard-only use and password recovery; complete a navigation test with a totally blind user; agree a regular database backup routine; and review the privacy policy before inviting the full team.
 
 
 ### Fixture-specific team selection
@@ -108,7 +110,7 @@ Coaches, captains, managers and administrators can work on a fixture-specific te
 
 The **Manage access** page is visible only to administrators and managers. It calls the `boundary-invite` Supabase Edge Function. The function validates the caller's signed-in identity and manager/admin workspace role before using the Supabase Admin API to send an invitation and create the workspace membership. The service-role key remains server-side in the Supabase Edge Function environment.
 
-The `member_contacts` table is separate from the player-facing squad roster. Row Level Security permits only administrators and managers to read it; browser clients cannot insert or modify contact records directly. Configure Supabase Auth email delivery/SMTP and deploy the Edge Function before using invitations. Invitation delivery and acceptance must be tested in the configured Supabase project before inviting the full squad.
+The `member_contacts` table is separate from the player-facing squad roster. Row Level Security permits only administrators and managers to read it; browser clients cannot insert or modify contact records directly. Configure Supabase Auth email delivery/SMTP and deploy the Edge Function before using invitations. Invitation delivery and acceptance have been tested in the live project: invitations sent on 7 December 2026 were received and accepted. Retest after any change to email delivery or the Edge Function.
 
 
 ## Public repository
