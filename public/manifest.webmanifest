@@ -1,6 +1,6 @@
 {
-  "name": "Boundary",
-  "short_name": "Boundary",
+  "name": "Blind Cricket ACT on Boundary",
+  "short_name": "Boundary ACT",
   "description": "Team coordination, tournament planning and game-day information.",
   "start_url": "./",
   "scope": "./",

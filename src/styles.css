@@ -338,3 +338,13 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .status-tag.join-in{background:#e3f4e8;color:#14532d;border-color:#9fd3b0}
 .status-tag.join-waiting{background:#fff1d6;color:#6b3f00;border-color:#f0c879}
 .status-tag.join-none{background:#eef0f2;color:#3d4752}
+
+/* Club co-branding */
+.club-lockup{display:flex;flex-direction:column;align-items:center;margin:0 auto 14px;text-align:center}
+.club-lockup img{width:150px;height:auto;display:block}
+.on-boundary{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12px;font-weight:700;letter-spacing:.04em;color:#4f5f72}
+.on-boundary .brand-mark{border-radius:4px}
+.brand .club-mark{width:46px;height:auto;flex:none;background:#fff;border-radius:10px;padding:3px}
+.on-boundary .brand-mark{width:18px!important;height:18px!important;min-width:0}
+@media(max-width:640px){.club-lockup{margin-top:34px}}
+.on-boundary .brand-mark{margin:0!important}
