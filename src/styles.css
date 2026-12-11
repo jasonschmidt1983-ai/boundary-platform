@@ -363,3 +363,16 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 
 /* Accessibility symbol */
 .person-cane{flex:none}
+
+/* Announcement thumbs-ups */
+.ack-meta{margin:0 0 10px;font-size:13px;color:#4f5f72}
+.ack-body{margin:0 0 14px;white-space:pre-wrap;line-height:1.5}
+.ack-pop .read-aloud{margin-bottom:12px}
+.ack-pop .full+.full{margin-top:10px}
+.ack-button{margin-top:10px}
+.ack-done{margin:10px 0 0;font-size:14px;font-weight:700;color:#14532d}
+.read-receipts{margin-top:12px;border-top:1px solid #dfe6ee;padding-top:10px}
+.read-receipts summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}
+.read-receipts h3{font-size:14px;margin:10px 0 4px}
+.read-receipts ul{margin:0;padding-left:18px;line-height:1.6}
+.read-receipts li span{color:#4f5f72;font-size:13px}
