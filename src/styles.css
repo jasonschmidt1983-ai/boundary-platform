@@ -360,3 +360,6 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .preview-pill .live-text{display:inline;width:auto;height:auto;background:none;border-radius:0;margin:0}
 .live-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 @media(min-width:621px){.live-pill{padding:6px 12px}}
+
+/* Accessibility symbol */
+.person-cane{flex:none}

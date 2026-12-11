@@ -4,10 +4,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Square, Volume2, X } from 'lucide-react';
 
-// Person walking with a white cane: the blind and low vision access symbol (used instead of the wheelchair).
-export function PersonCane({ size = 24, strokeWidth = 2, ...rest }) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
-    <circle cx="9" cy="4" r="2" fill="currentColor" /><path d="M9 7.5 8 13.5" /><path d="M8 13.5 6 21" /><path d="M8 13.5l3 3v4.5" /><path d="M9 9l4 2.5" /><path d="M13 11.5 18 22" />
+// Accessibility symbol: a person walking with a white cane, white on a blue circle
+// (same style as Blind Cricket Australia's site; used instead of the wheelchair).
+export function PersonCane({ size = 24, strokeWidth, className = '', ...rest }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 48 48" className={'person-cane ' + className} {...rest}>
+    <circle cx="24" cy="24" r="23" fill="#1d4ed8" /><circle cx="24" cy="24" r="20.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+    <g fill="none" stroke="#fff" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="21.5" cy="12.2" r="3" fill="#fff" stroke="none" />
+      <path d="M21 17 19.4 26.5" strokeWidth="4.2" /><path d="M19.4 26.5 16.6 36.5" strokeWidth="3.6" /><path d="M19.4 26.5l4.6 4.4v5.6" strokeWidth="3.6" />
+      <path d="M20.6 19.4l5.2 3.4" strokeWidth="3" /><path d="M25.8 22.8 32.6 37.6" strokeWidth="1.8" />
+    </g>
   </svg>;
 }
 
@@ -65,7 +71,7 @@ export function DisplaySettings({ onOpenStatement, compact = false }) {
   return <div className="a11y-wrap">
     <button ref={btnRef} type="button" className={'icon-button a11y-button' + (compact ? '' : ' with-label') + (changed ? ' is-changed' : '')}
       aria-expanded={open} aria-controls="a11y-panel" aria-label={compact ? 'Display and accessibility settings' : undefined} onClick={() => setOpen(!open)}>
-      <PersonCane size={20} aria-hidden="true" />{!compact && <span>Display</span>}
+      <PersonCane size={26} aria-hidden="true" />{!compact && <span>Display</span>}
     </button>
     {open && <section id="a11y-panel" ref={panelRef} className="a11y-panel" role="dialog" aria-labelledby="a11y-title">
       <div className="a11y-head"><h2 id="a11y-title">Display settings</h2>
