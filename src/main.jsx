@@ -1,9 +1,9 @@
 import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, CalendarDays, Clock, ChevronLeft, ChevronRight, ClipboardList, Clock3, MapPin, Megaphone, Menu, Plane, ShieldCheck, Users, Plus, Bell, LogOut, Eye, Trophy, X, Save, ArrowRight, CircleUserRound, LockKeyhole, RefreshCw, Timer, Check, Accessibility as AccessIcon } from 'lucide-react';
+import { Activity, CalendarDays, Clock, ChevronLeft, ChevronRight, ClipboardList, Clock3, MapPin, Megaphone, Menu, Plane, ShieldCheck, Users, Plus, Bell, LogOut, Eye, Trophy, X, Save, ArrowRight, CircleUserRound, LockKeyhole, RefreshCw, Timer, Check } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { brandFor } from './brand';
-import { DisplaySettings, ReadAloud, applyPrefs, loadPrefs } from './a11y';
+import { DisplaySettings, PersonCane as AccessIcon, ReadAloud, applyPrefs, loadPrefs } from './a11y';
 import './styles.css';
 applyPrefs(loadPrefs());
 

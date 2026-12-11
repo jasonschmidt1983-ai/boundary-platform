@@ -2,7 +2,14 @@
 // Settings are stored on this device only (localStorage) and applied as classes on <html>,
 // so they work on the sign-in screen as well as inside the app.
 import React, { useEffect, useRef, useState } from 'react';
-import { Accessibility, Square, Volume2, X } from 'lucide-react';
+import { Square, Volume2, X } from 'lucide-react';
+
+// Person walking with a white cane: the blind and low vision access symbol (used instead of the wheelchair).
+export function PersonCane({ size = 24, strokeWidth = 2, ...rest }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    <circle cx="9" cy="4" r="2" fill="currentColor" /><path d="M9 7.5 8 13.5" /><path d="M8 13.5 6 21" /><path d="M8 13.5l3 3v4.5" /><path d="M9 9l4 2.5" /><path d="M13 11.5 18 22" />
+  </svg>;
+}
 
 const KEY = 'boundary-display';
 const SIZES = [1, 1.12, 1.25, 1.4, 1.6];
@@ -58,7 +65,7 @@ export function DisplaySettings({ onOpenStatement, compact = false }) {
   return <div className="a11y-wrap">
     <button ref={btnRef} type="button" className={'icon-button a11y-button' + (compact ? '' : ' with-label') + (changed ? ' is-changed' : '')}
       aria-expanded={open} aria-controls="a11y-panel" aria-label={compact ? 'Display and accessibility settings' : undefined} onClick={() => setOpen(!open)}>
-      <Accessibility size={20} aria-hidden="true" />{!compact && <span>Display</span>}
+      <PersonCane size={20} aria-hidden="true" />{!compact && <span>Display</span>}
     </button>
     {open && <section id="a11y-panel" ref={panelRef} className="a11y-panel" role="dialog" aria-labelledby="a11y-title">
       <div className="a11y-head"><h2 id="a11y-title">Display settings</h2>
