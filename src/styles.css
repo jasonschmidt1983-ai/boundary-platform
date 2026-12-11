@@ -348,3 +348,15 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .on-boundary .brand-mark{width:18px!important;height:18px!important;min-width:0}
 @media(max-width:640px){.club-lockup{margin-top:34px}}
 .on-boundary .brand-mark{margin:0!important}
+
+/* Club mark in the top bar (phones, where the menu is hidden) and in the team badge */
+.topbar-mark{display:none;width:28px;height:28px;object-fit:contain;background:#fff;border-radius:6px;margin-right:8px;vertical-align:middle}
+@media(max-width:900px){.topbar-mark{display:inline-block}}
+.team-avatar img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit;padding:2px}
+.breadcrumb{display:flex;align-items:center;gap:4px;min-width:0}
+.crumb-club{display:inline-flex;align-items:center;gap:4px}
+@media(max-width:900px){.topbar-mark+.crumb-club{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+/* Connected label: only the first span is the green dot; the word sits inside the pill */
+.preview-pill .live-text{display:inline;width:auto;height:auto;background:none;border-radius:0;margin:0}
+.live-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+@media(min-width:621px){.live-pill{padding:6px 12px}}

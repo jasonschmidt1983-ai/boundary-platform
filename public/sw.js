@@ -1,7 +1,7 @@
 // Boundary service worker: shows team alerts and opens the app when one is tapped.
 // Keeps a copy of the app itself on the phone so Boundary still opens with poor or no signal.
 // Team information is cached separately by the app; nothing from the database is stored here.
-const SHELL = 'boundary-shell-v3';
+const SHELL = 'boundary-shell-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
