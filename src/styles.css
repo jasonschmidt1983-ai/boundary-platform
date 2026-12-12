@@ -376,3 +376,5 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .read-receipts h3{font-size:14px;margin:10px 0 4px}
 .read-receipts ul{margin:0;padding-left:18px;line-height:1.6}
 .read-receipts li span{color:#4f5f72;font-size:13px}
+
+.score-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem}.score-side{border:1px solid currentColor;border-radius:.75rem;padding:1rem}.score-number{font-size:2rem;font-weight:750;font-variant-numeric:tabular-nums}.score-outcome{margin:1rem 0}.score-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.75rem;border:1px solid currentColor;border-radius:.5rem;padding:.75rem}.score-fields legend{font-weight:700;padding:0 .25rem}
