@@ -1,0 +1,15 @@
+name: PlayHQ public connectivity probe
+on:
+  push:
+    branches: ['feature/playhq-integration']
+    paths:
+      - 'scripts/playhq_public_probe.py'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/playhq_public_probe.py

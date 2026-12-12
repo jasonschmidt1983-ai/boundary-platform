@@ -13,3 +13,11 @@ Run node --test tests/playhq.test.js and npm run build. Use a disposable ACT sta
 
 ## Next step
 Confirm permitted access with PlayHQ/Cricket Australia (one integration credential held server-side is acceptable if managers need none). Verify actual grade fixture, match identifier, result and visibility fields. Then design a source-ID mapping, pending change review, structured score storage and authorised scheduled refresh.
+
+## Retrieval investigation (13 December 2026)
+- Public competition URL, robots.txt and terms could not be opened using web retrieval. Local container could not resolve the host; no evidence of a PlayHQ-side block from those attempts.
+- Added one-off GitHub Actions connectivity probe with a transparent user agent. It checks robots.txt, stops if unavailable/disallowed, then makes at most one competition GET; it does not follow redirects, log raw content, use private endpoints, or poll. An allowed robots path alone does not grant reuse rights.
+- PlayHQ's official public API requires x-api-key and x-phq-tenant (ca), but not private bearer authentication. Ask Cricket ACT/association to request one Boundary integration client key, not credentials for managers. Public URL short ID 88e25a20 is not a verified API grade UUID. Official workflow: organisation -> season -> grade -> fixture -> public game summary. https://support.playhq.com/hc/en-us/articles/23949453276572-How-To-Use-PlayHQ-API-s
+- PlayCricket public website exposes fixtures and full scorecards; exact NCIC grade page still unlocated. https://playcricket-support.zendesk.com/hc/en-us/articles/28289167489180-New-Viewing-fixtures-ladders-results-on-PlayCricket
+- Association administrators can export regular-grade future fixtures as CSV (excludes past rounds and finals, and may not cover tournament grade types). https://support.playhq.com/hc/en-us/articles/23896821612060-How-to-download-a-grade-s-fixture-in-real-time
+- No changes to manual matches, production, or database. No automated importer is enabled until a verified and permitted source is available.
