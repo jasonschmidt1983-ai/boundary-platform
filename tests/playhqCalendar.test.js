@@ -9,7 +9,7 @@ test('UTC converted to Ballarat summer time including date rollover; unrelated f
  assert.equal(result.count,1);const row=parseFixtures(result.tsv).rows[0];assert.equal(row.fixture_date,'2027-01-11');assert.equal(row.start_time,'09:30');assert.equal(row.venue,'Ground, Oval');assert.equal(row.url,'');assert.ok(!result.tsv.includes('private'));
 });
 test('explicit Australian Eastern zone, folded summary and date-only start',()=>{
- const result=calendarToTsv(cal(event('Australian Capital\r\n Territory v NSW','DTSTART;TZID=Australia/Melbourne:20270112T093000'),event('ACT v WA','DTSTART;VALUE=DATE:20270113')));
+ const result=calendarToTsv(cal(event('Australian Capital\r\n  Territory v NSW','DTSTART;TZID=Australia/Melbourne:20270112T093000'),event('ACT v WA','DTSTART;VALUE=DATE:20270113')));
  assert.equal(result.count,2);assert.equal(parseFixtures(result.tsv).rows[1].start_time,null);
 });
 test('floating times, unknown zones, cancellations, recurring and wrong dates excluded',()=>{
