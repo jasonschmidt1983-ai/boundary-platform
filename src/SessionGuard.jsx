@@ -35,10 +35,10 @@ export default function SessionGuard({supabase,children}){
   const activity=e=>{if(!e.isTrusted||!active.current||lockRef.current||document.visibilityState==='hidden')return;if(idleExpired(last.current)){lock();return;}const now=Date.now();last.current=now;put(ACTIVITY_KEY,now);};
   const visibility=()=>{if(document.visibilityState==='visible')check();};
   const storage=e=>{if(e.key===LOCK_KEY&&e.newValue==='1'&&!lockRef.current){lock();return;}if(e.key===ACTIVITY_KEY&&active.current&&!lockRef.current){const t=Number(e.newValue);if(Number.isFinite(t)&&t>last.current&&t<=Date.now())last.current=t;}};
-  for(const e of ['pointerdown','keydown','touchstart','wheel'])window.addEventListener(e,activity,{passive:true});
+  for(const e of ['pointerdown','keydown','touchstart','wheel','click','input'])window.addEventListener(e,activity,{passive:true});
   window.addEventListener('storage',storage);window.addEventListener('focus',check);document.addEventListener('visibilitychange',visibility);
   const timer=setInterval(check,1000);
-  return()=>{alive=false;subscription.unsubscribe();clearInterval(timer);for(const e of ['pointerdown','keydown','touchstart','wheel'])window.removeEventListener(e,activity);window.removeEventListener('storage',storage);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',visibility);};
+  return()=>{alive=false;subscription.unsubscribe();clearInterval(timer);for(const e of ['pointerdown','keydown','touchstart','wheel','click','input'])window.removeEventListener(e,activity);window.removeEventListener('storage',storage);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',visibility);};
  },[supabase,preview]);
  async function unlock(e){
   e.preventDefault();if(busy)return;setBusy(true);setMessage('');

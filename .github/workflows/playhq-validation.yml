@@ -33,4 +33,4 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test audit triggers and access policies on disposable PostgreSQL
         run: |
-          cat tests/sql/audit_setup.sql docs/STAGING_TRAVEL_AUDIT.sql tests/sql/audit_checks.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d boundary_test -v ON_ERROR_STOP=1
+          cat tests/sql/audit_setup.sql docs/STAGING_TRAVEL_AUDIT.sql tests/sql/audit_checks.sql docs/STAGING_TRAVEL_RETENTION.sql tests/sql/retention_checks.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d boundary_test -v ON_ERROR_STOP=1
