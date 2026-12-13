@@ -28,6 +28,12 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     await page.getByLabel('Email address',{exact:true}).fill(accounts[role].email);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    const update=page.getByRole('dialog',{name:"What's new in Boundary",exact:true});await update.waitFor({timeout:30000});
+    assert.equal(await update.getByText('Administration',{exact:true}).count(),0);
+    assert.equal(await update.getByText('Team selection',{exact:true}).count(),role==='coach'?1:0);
+    await update.getByRole('button',{name:'Got it',exact:true}).click();
+    await update.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('boundary-release-seen-v1:')).length),1);
     // At mobile widths the collapsed sidebar is not in the accessibility tree.
     // Wait for the signed-in navigation button, then open the sidebar.
     if(width<600){const menu=page.getByRole('button',{name:'Open navigation'});await menu.waitFor({state:'visible',timeout:30000});await menu.click();}
@@ -65,7 +71,11 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     if(width<600)await page.getByRole('button',{name:'Open navigation'}).click();
     const nav=page.getByRole('navigation',{name:'Main navigation'});
     const names=await nav.getByRole('button').allTextContents();
-    assert.deepEqual(names.map(x=>x.trim()),['Overview','Matches','Squad','Training & events','Game day','Logistics','Announcements','Accessibility']);
+    assert.deepEqual(names.map(x=>x.trim()),['Overview','Matches','Squad','Training & events','Game day','Logistics','Announcements','Accessibility',"What's new"]);
+    await nav.getByRole('button',{name:"What's new",exact:true}).click();
+    await page.getByRole('heading',{name:'Release history',exact:true}).waitFor();
+    assert.equal(await page.getByText('Administration',{exact:true}).count(),0);
+    if(width<600)await page.getByRole('button',{name:'Open navigation'}).click();
     await nav.getByRole('button',{name:'Game day',exact:true}).click();
     await page.getByRole('heading',{name:'Game day',exact:true}).waitFor({timeout:10000});
     const gameViews=page.getByRole('group',{name:'Game day view'});

@@ -2,7 +2,7 @@ export const NAV_GROUPS=[
  {label:'',ids:['overview']},
  {label:'On the field',ids:['matches','squad','calendar','gameday']},
  {label:'Off the field',ids:['travel','updates']},
- {label:'Settings & support',ids:['accessibility','access']}
+ {label:'Settings & support',ids:['accessibility','whats-new','access']}
 ];
 export const NAV_ORDER=NAV_GROUPS.flatMap(g=>g.ids);
 export function visibleNavigation(admin){return NAV_GROUPS.map(g=>({...g,ids:g.ids.filter(id=>id!=='access'||admin)}));}
