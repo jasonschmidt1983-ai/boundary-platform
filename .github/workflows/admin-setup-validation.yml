@@ -1,7 +1,7 @@
 name: Administrator setup validation
 on:
   push:
-    branches: ['release/admin-security-setup']
+    branches: ['release/admin-security-setup','fix/mobile-authenticator-resume']
   pull_request:
     branches: [main]
 permissions:
