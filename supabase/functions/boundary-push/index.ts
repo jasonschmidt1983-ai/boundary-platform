@@ -17,8 +17,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const APP_URL = "https://jasonschmidt1983-ai.github.io/boundary-platform/";
-const MANAGERS = ["admin", "manager"];
-const SELECTORS = ["admin", "manager", "coach", "captain", "vice_captain"];
+const MANAGERS = ["admin"];
+const SELECTORS = ["admin", "coach", "captain"];
 
 function fmtDate(d: string | null) {
   if (!d) return "Date to be confirmed";
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     const kind = String(body.kind || "");
     let title = "", message = "", url = APP_URL, record = true;
     if (kind === "fixture") {
-      if (!MANAGERS.includes(membership.role)) return json({ error: "Only managers can announce matches." }, 403);
+      if (!MANAGERS.includes(membership.role)) return json({ error: "Only administrators can announce matches." }, 403);
       const { data: f } = await admin.from("tournament_fixtures").select("*").eq("id", body.fixture_id).eq("workspace_id", workspaceId).maybeSingle();
       if (!f) return json({ error: "Match not found." }, 404);
       title = `New match: ${f.match_label}`;
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
       title = `Team published: ${f.match_label}`;
       message = `The team for ${fmtDate(f.fixture_date)} is now in Boundary. Open the match to see the selection.`;
     } else if (kind === "announcement") {
-      if (!MANAGERS.includes(membership.role)) return json({ error: "Only managers can send announcements." }, 403);
+      if (!MANAGERS.includes(membership.role)) return json({ error: "Only administrators can send announcements." }, 403);
       const { data: a } = await admin.from("announcements").select("title, body").eq("id", body.announcement_id).eq("workspace_id", workspaceId).maybeSingle();
       if (!a) return json({ error: "Announcement not found." }, 404);
       title = a.title; message = String(a.body || "").slice(0, 160); record = false;

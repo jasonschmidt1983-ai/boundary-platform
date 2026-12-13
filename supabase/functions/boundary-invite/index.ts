@@ -26,13 +26,13 @@ Deno.serve(async (req) => {
     const workspaceId = body.workspace_id;
     const { data: membership } = await admin.from("memberships")
       .select("role").eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
-    if (!membership || !["admin", "manager"].includes(membership.role)) {
-      return json({ error: "Only a team manager or administrator can invite people." }, 403);
+    if (!membership || membership.role !== "admin") {
+      return json({ error: "Only an administrator can manage access." }, 403);
     }
 
     const ASSIGNABLE = ["player", "coach", "captain", "vice_captain", "support", "manager"];
 
-    // List everyone with access to this workspace (managers and admins only).
+    // List everyone with access to this workspace (administrators only).
     if (body.action === "members") {
       const { data: rows, error } = await admin.from("memberships")
         .select("user_id, display_name, role, created_at").eq("workspace_id", workspaceId).order("created_at");

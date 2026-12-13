@@ -20,10 +20,10 @@ grant select,insert,update on public.boundary_competitions to authenticated;
 create policy "competition_member_read" on public.boundary_competitions for select to authenticated
  using(public.boundary_is_member(workspace_id));
 create policy "competition_manager_insert" on public.boundary_competitions for insert to authenticated
- with check(public.boundary_role(workspace_id) in ('admin','manager'));
+ with check(public.boundary_role(workspace_id) = 'admin');
 create policy "competition_manager_update" on public.boundary_competitions for update to authenticated
- using(public.boundary_role(workspace_id) in ('admin','manager'))
- with check(public.boundary_role(workspace_id) in ('admin','manager'));
+ using(public.boundary_role(workspace_id) = 'admin')
+ with check(public.boundary_role(workspace_id) = 'admin');
 
 alter table public.tournament_fixtures
  add column competition_id uuid,
