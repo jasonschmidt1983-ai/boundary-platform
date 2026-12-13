@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {chromium} from 'playwright';
+const app='http://127.0.0.1:4173/';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+export async function runBrowserSmoke({api,anon,accounts,password,expectedNumbers,otherNumber}){
+ const endpoint=new URL(api);
+ assert.equal(endpoint.protocol,'http:');assert.equal(endpoint.hostname,'127.0.0.1');assert.equal(endpoint.port,'54321');
+ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4173','--strictPort'],{env:{...process.env,VITE_SUPABASE_URL:api,VITE_SUPABASE_ANON_KEY:anon,VITE_REQUIRE_ADMIN_MFA:'true'},stdio:'ignore'});
+ let browser;
+ try{
+  let started=false;
+  for(let i=0;i<80;i++){try{if((await fetch(app)).ok){started=true;break;}}catch{}await wait(250);}
+  assert.ok(started,'Local browser test server did not start');
+  browser=await chromium.launch({headless:true});
+  for(const [role,width] of [['assigned',390],['unassigned',390],['coach',1200],['manager',1200]]){
+   const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+   try{
+    // Never allow the browser to contact production or a third-party host.
+    await ctx.route('**/*',route=>{
+     const u=new URL(route.request().url());
+     return u.origin===new URL(app).origin||u.origin===endpoint.origin?route.continue():route.abort();
+    });
+    await ctx.addInitScript(uid=>{localStorage.setItem('boundary-welcomed-'+uid,'1');},accounts[role].id);
+    const page=await ctx.newPage();const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(app);
+    await page.getByLabel('Email address',{exact:true}).fill(accounts[role].email);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByRole('navigation',{name:'Main navigation'}).waitFor({state:'attached',timeout:30000});
+    if(width<600){await page.getByRole('button',{name:'Open navigation'}).click();}
+    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Tournament',exact:true}).click();
+    const panel=page.locator('.room-panel');
+    await panel.waitFor({state:'visible',timeout:30000});
+    if(role==='unassigned'){
+     await panel.getByText('No published room allocation is available for you.',{exact:true}).waitFor({timeout:20000});
+     assert.equal(await panel.locator('.room-card').count(),0);
+    }else{
+     await panel.getByText(expectedNumbers[role],{exact:false}).first().waitFor({timeout:20000});
+     const body=await panel.innerText();
+     if(role==='assigned'){assert.equal(await panel.locator('.room-card').count(),1);assert.ok(!body.includes(otherNumber),'Previous room leaked in player interface');}
+     if(role==='coach'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(!body.includes(otherNumber),'Coach sees another room number');}
+     if(role==='manager'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(body.includes(otherNumber),'Manager cannot view all room numbers');}
+    }
+    assert.equal(await panel.getByRole('button',{name:'Add accommodation'}).count(),0);
+    assert.equal(await panel.getByRole('button',{name:/Edit allocation/}).count(),0);
+    assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage access'}).count(),0);
+    assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('boundary-cache-')).some(k=>/hotel_room_number|812-A|Synthetic stay/.test(localStorage.getItem(k)||''))),false,'Room data persisted in fixture cache');
+    if(role==='assigned'){
+     const {ACTIVITY_KEY}=await import('../../src/sessionPrivacy.js');
+     await page.evaluate(k=>localStorage.setItem(k,String(Date.now()-16*60*1000)),ACTIVITY_KEY);
+     await page.reload();
+     await page.getByRole('heading',{name:'Boundary is locked'}).waitFor({timeout:20000});
+     assert.equal(await page.locator('.room-panel').count(),0);
+    }
+    assert.deepEqual(errors,[],'Uncaught browser exception for '+role);
+    console.log('PASS browser role: '+role);
+   }finally{await ctx.close();}
+  }
+ }finally{await browser?.close();server.kill('SIGTERM');}
+}

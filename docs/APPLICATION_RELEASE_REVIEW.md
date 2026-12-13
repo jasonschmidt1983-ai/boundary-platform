@@ -17,3 +17,6 @@ Verified run 49053149277 passed real local Supabase Auth and REST room permissio
 - Match selection edit currently unpublishes then upserts in two requests; failure can leave a draft. Run-sheet bulk shifts can partially apply. Match deletion confirmation says team selection lost, but legacy fixture_key selection records are not proven cascaded. Must fix/review before calling release fully ready.
 - Legacy campaign schedule includes all fixtures; separate per-competition travel association not implemented. PlayHQ optional and no live key.
 - No independent penetration test, real browser accessibility certification, or guaranteed server-side idle timeout. Public demo is synthetic, not acceptance testing. No paid resources or production deployment.
+
+## Browser smoke gate added
+The local Auth/REST CI job also launches Chromium against an isolated Vite build using synthetic accounts. Narrow player and unassigned views, wide coach and manager views, room number redaction, no edit/access controls, storage exclusions and reloading an expired session are checked. Requests to non-local hosts are blocked; service workers are disabled in this smoke test. Actual mobile screen readers, PWA and notifications remain separate release gates. First run must pass before claiming browser coverage.

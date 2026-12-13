@@ -172,6 +172,10 @@ const managerRooms=must(await roomRead(accounts.manager.client),'Manager publish
  must(await saveRoom(admin,roomStay,unpublishedRev,{...moved,published:true}),'Republish moved plan');
 
 
+// Exercise the actual React app on narrow and wide screens using the same local data.
+const {runBrowserSmoke}=await import('./browser-smoke.mjs');
+await runBrowserSmoke({api,anon,accounts,password,expectedNumbers:{assigned:'812-A',coach:'812-A',manager:'812-A'},otherNumber:'094'});
+
 // Revoke membership while the assigned player still holds a valid Auth-issued JWT.
 sql("delete from public.memberships where user_id='"+accounts.assigned.id+"' and workspace_id='"+workspace+"';");
 await visible(accounts.assigned.client,0,'Revoked player, same token');
