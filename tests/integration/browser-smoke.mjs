@@ -28,8 +28,10 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     await page.getByLabel('Email address',{exact:true}).fill(accounts[role].email);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
-    await page.getByRole('navigation',{name:'Main navigation'}).waitFor({state:'attached',timeout:30000});
-    if(width<600){await page.getByRole('button',{name:'Open navigation'}).click();}
+    // At mobile widths the collapsed sidebar is not in the accessibility tree.
+    // Wait for the signed-in navigation button, then open the sidebar.
+    if(width<600){const menu=page.getByRole('button',{name:'Open navigation'});await menu.waitFor({state:'visible',timeout:30000});await menu.click();}
+    await page.getByRole('navigation',{name:'Main navigation'}).waitFor({state:'visible',timeout:30000});
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Tournament',exact:true}).click();
     const panel=page.locator('.room-panel');
     await panel.waitFor({state:'visible',timeout:30000});
@@ -42,6 +44,19 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
      if(role==='assigned'){assert.equal(await panel.locator('.room-card').count(),1);assert.ok(!body.includes(otherNumber),'Previous room leaked in player interface');}
      if(role==='coach'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(!body.includes(otherNumber),'Coach sees another room number');}
      if(role==='manager'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(body.includes(otherNumber),'Manager cannot view all room numbers');}
+    }
+    // Named scope must show the same authorised records; unassigned scope must hide linked stays.
+    const scope=page.getByLabel('View tournament',{exact:true});
+    if(await scope.count()){
+      await scope.selectOption({label:'Synthetic NCIC'});
+      const scoped=page.locator('.room-panel');
+      if(role==='unassigned')await scoped.getByText('No published room allocation is available for you.',{exact:true}).waitFor({timeout:20000});
+      else await scoped.getByText(expectedNumbers[role],{exact:false}).first().waitFor({timeout:20000});
+      await scope.selectOption('unassigned');
+      await scoped.getByText(role==='coach'||role==='manager'?'No accommodation stays yet.':'No published room allocation is available for you.',{exact:true}).waitFor({timeout:20000});
+      assert.equal(await scoped.locator('.room-card').count(),0);
+      await scope.selectOption('all');
+      if(role!=='unassigned')await scoped.getByText(expectedNumbers[role],{exact:false}).first().waitFor({timeout:20000});
     }
     assert.equal(await panel.getByRole('button',{name:'Add accommodation'}).count(),0);
     assert.equal(await panel.getByRole('button',{name:/Edit allocation/}).count(),0);
