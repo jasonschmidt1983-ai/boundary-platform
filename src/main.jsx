@@ -16,6 +16,7 @@ import SessionGuard from './SessionGuard.jsx';
 import TravelRetention from './TravelRetention.jsx';
 import RoomAllocations from './RoomAllocations.jsx';
 import {itineraryArgs} from './travelSharing.js';
+import {buildIcs} from './calendarExport.js';
 const REQUIRE_ADMIN_MFA=import.meta.env.VITE_REQUIRE_ADMIN_MFA==='true';
 try{purgeLegacySnapshots(window.localStorage);}catch{/* unavailable */}
 import {NAV_ORDER,syncLabel,optionalCompetitionMissing,venueMapUrl,scheduleChanged} from './navigationSync.js';
@@ -45,15 +46,6 @@ const CLUB=brandFor(WORKSPACE_ID);
 const ClubLockup=()=>CLUB?<div className="club-lockup"><img src={CLUB.logo} alt={CLUB.name} width="150" height="154"/><p className="on-boundary"><BrandMark size={18}/> on Boundary</p></div>:<BrandMark/>;
 // Menu: the club's mark and name, with Boundary as the platform.
 const SidebarBrand=()=>CLUB?<div className="brand"><img className="club-mark" src={CLUB.shield} alt="" width="46" height="41"/><div><strong>{CLUB.name}</strong><span>ON BOUNDARY</span></div></div>:<div className="brand"><BrandMark/><div><strong>Boundary</strong><span>TEAM PLATFORM</span></div></div>;
-// Calendar invites (.ics). Times are "floating" local times, so they show at the venue's
-// local time on any phone set to that time zone. Matches without a time become all-day events.
-const icsText=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
-function buildIcs(list,teamName){const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Boundary//Team Platform//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+icsText(teamName+' matches')];
-  for(const f of list){if(!f.fixture_date||f.status==='cancelled')continue;const d=f.fixture_date.replace(/-/g,'');lines.push('BEGIN:VEVENT','UID:'+f.id+'@boundary','DTSTAMP:'+stamp);
-    if(f.start_time){const t=f.start_time.slice(0,5).replace(':','')+'00';lines.push('DTSTART:'+d+'T'+t,'DURATION:PT3H');}else{const n=new Date(f.fixture_date+'T12:00:00');n.setDate(n.getDate()+1);lines.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+n.toISOString().slice(0,10).replace(/-/g,''));}
-    lines.push('SUMMARY:'+icsText(f.match_label));if(f.venue)lines.push('LOCATION:'+icsText(f.venue));lines.push('DESCRIPTION:'+icsText([f.opponent&&('Opponent: '+f.opponent),f.start_time?'':'Start time to be confirmed',f.notes,'Details and team: https://jasonschmidt1983-ai.github.io/boundary-platform/'].filter(Boolean).join('\n')));
-    if(f.start_time)lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(f.match_label),'TRIGGER:-PT2H','END:VALARM');lines.push('END:VEVENT');}
-  lines.push('END:VCALENDAR');return lines.join('\r\n');}
 function downloadIcs(name,text){const blob=new Blob([text],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
 // Offline copy of the team information this person can see, kept on their device only.
 const cacheKey=uid=>'boundary-cache-'+uid;
@@ -76,7 +68,9 @@ function App(){
   const [recovery,setRecovery]=useState(()=>/type=(invite|recovery)/.test(window.location.hash)),[notifyOnSave,setNotifyOnSave]=useState(true),[pushState,setPushState]=useState('checking'),[newPassword,setNewPassword]=useState(''),[authInfo,setAuthInfo]=useState('');
   const [loading,setLoading]=useState(false),[notice,setNotice]=useState(''),[modal,setModal]=useState(''),[menuOpen,setMenuOpen]=useState(false);
   const [syncState,setSyncState]=useState('checking'),[lastSync,setLastSync]=useState(null),[syncDetails,setSyncDetails]=useState(false);
-  const syncSequence=useRef(0),syncUser=useRef(null);syncUser.current=session?.user?.id||null;
+  const syncSequence=useRef(0),syncUser=useRef(null),privateSequence=useRef(0),mounted=useRef(true),roleRef=useRef(null),modalRef=useRef('');
+  modalRef.current=modal;
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;syncUser.current=null;++syncSequence.current;++privateSequence.current;};},[]);
   const [fixtures,setFixtures]=useState([]),[fixtureForm,setFixtureForm]=useState({fixture_date:'',start_time:'',match_label:'ACT v opponent',opponent:'',venue:'',notes:'',status:'scheduled'}),[editingFixture,setEditingFixture]=useState(null);
   const [competitions,setCompetitions]=useState([]),[competitionReady,setCompetitionReady]=useState(false),[competitionFilter,setCompetitionFilter]=useState('all'),[fixtureCompetition,setFixtureCompetition]=useState('');
   const [itineraries,setItineraries]=useState([]),[itinItems,setItinItems]=useState([]),[itinMembers,setItinMembers]=useState([]),[travelGroupBy,setTravelGroupBy]=useState('departure'),[travelFilter,setTravelFilter]=useState('all');
@@ -116,14 +110,15 @@ function App(){
   }
   function ackLaterClose(){if(ackItem)setAckLater(l=>[...l,ackItem.id]);setModal('');setAckItem(null);}
   function closeWelcome(){try{localStorage.setItem('boundary-welcomed-'+session.user.id,String(Date.now()));}catch{/* storage unavailable */}setModal('');}
-  const role=profile?.role||'player',mfaRequired=isAdminMfaRequired(role,REQUIRE_ADMIN_MFA),mfaAllowed=!mfaRequired||mfaStatus==='verified',isManager=canAdminEdit(role)&&mfaAllowed&&syncState!=='offline'&&syncState!=='error',canSelectTeam=canEditMatchTeam(role)&&mfaAllowed&&syncState!=='offline'&&syncState!=='error';
-  function clearPrivateTravel(){setTravelFresh(false);setTravel(null);setItineraries([]);setItinItems([]);setItinMembers([]);setItinForm(blankItin);setLegForm(blankLeg);setEditingItin(null);setEditingLeg(null);setLegItin(null);setTravelForm({title:'',dates:'',destination:'',overview:'',departure:'',accommodation:'',transport:'',fixture_schedule:'',team_itinerary:''});setModal(v=>['itin','leg','travel'].includes(v)?'':v);}
-  function clearRestrictedState(){clearPrivateTravel();setContacts([]);setTeamMembers(null);setSigninCode(null);setNews([]);setSquad([]);setRunSheet([]);setMatchSelections([]);setAvailability([]);setReads([]);setReadsLoaded(false);setFeedback([]);setCompetitions([]);setCompetitionReady(false);setEvents([]);setModal('');}
+  const role=profile?.role||'player';roleRef.current=profile?.role||null;
+  const mfaRequired=isAdminMfaRequired(role,REQUIRE_ADMIN_MFA),mfaAllowed=!mfaRequired||mfaStatus==='verified',isManager=canAdminEdit(role)&&mfaAllowed&&['connected','syncing'].includes(syncState),canSelectTeam=canEditMatchTeam(role)&&mfaAllowed&&['connected','syncing'].includes(syncState);
+  function clearPrivateTravel(){++privateSequence.current;try{window.speechSynthesis?.cancel();}catch{}setTravelFresh(false);setTravel(null);setItineraries([]);setItinItems([]);setItinMembers([]);setItinForm(blankItin);setLegForm(blankLeg);setEditingItin(null);setEditingLeg(null);setLegItin(null);setTravelForm({title:'',dates:'',destination:'',overview:'',departure:'',accommodation:'',transport:'',fixture_schedule:'',team_itinerary:''});setModal(v=>['itin','leg','travel'].includes(v)?'':v);}
+  function clearRestrictedState(){clearPrivateTravel();setContacts([]);setTeamMembers(null);setSigninCode(null);setNews([]);setSquad([]);setRunSheet([]);setMatchSelections([]);setAvailability([]);setReads([]);setReadsLoaded(false);setFeedback([]);setCompetitions([]);setCompetitionReady(false);setEvents([]);setAckItem(null);setAckLater([]);setEditingNews(null);setNewsForm({title:'',body:''});setEditingEvent(null);setEventForm({title:'',date:'',time:'',location:'',type:'Training',note:''});setInviteForm({display_name:'',email:'',mobile:'',role:'player'});setFbForm({area:'',message:''});setEditingTask(null);setTaskForm({time:'',title:'',detail:'',visible_to:['player','manager','coach','captain','vice_captain','support']});setEditingFixture(null);setFixtureForm({fixture_date:'',start_time:'',match_label:'ACT v opponent',opponent:'',venue:'',notes:'',status:'scheduled'});setActiveFixture('');setNewPlayer('');setModal('');}
   const flash=message=>{setNotice(message);window.clearTimeout(window.__boundaryFlash);window.__boundaryFlash=window.setTimeout(()=>setNotice(''),Math.min(9000,Math.max(3500,String(message).length*70)))};
   const loadData=useCallback(async()=>{
-    if(!supabase||!session||!profile||!mfaAllowed||document.visibilityState==='hidden')return;
+    if(!mounted.current||!supabase||!session||!profile||!mfaAllowed||syncUser.current!==session.user.id||document.visibilityState==='hidden')return;
     const uid=session.user.id,seq=++syncSequence.current;
-    const current=()=>syncSequence.current===seq&&syncUser.current===uid&&document.visibilityState!=='hidden';
+    const current=()=>mounted.current&&syncSequence.current===seq&&syncUser.current===uid&&document.visibilityState!=='hidden';
     const fallback=(offline)=>{
       if(!current())return;
       clearRestrictedState();const snap=readCache(uid);
@@ -139,7 +134,7 @@ function App(){
       if(!current())return;
       if(member.error){fallback(isNetworkError(member.error));return;}
       if(!member.data){clearRestrictedState();setFixtures([]);try{localStorage.removeItem(cacheKey(uid));}catch{}setProfile(null);setAuthError('Your Boundary access has been removed.');await supabase.auth.signOut({scope:'local'});return;}
-      if(member.data.role!==profile.role){clearRestrictedState();setProfile(member.data);setMfaStatus('checking');return;}
+      if(member.data.role!==profile.role){clearRestrictedState();setFixtures([]);setSyncState('checking');setProfile(member.data);setMfaStatus('checking');return;}
       const [results,compRes,travelRes,fbRes]=await Promise.all([
         Promise.all([
           supabase.from('events').select('*').eq('workspace_id',WORKSPACE_ID).order('event_date'),
@@ -148,7 +143,7 @@ function App(){
           supabase.from('run_sheet_items').select('*').eq('workspace_id',WORKSPACE_ID).order('sort_order'),
           supabase.from('workspace_settings').select('*').eq('workspace_id',WORKSPACE_ID).maybeSingle(),
           supabase.from('match_selections').select('*').eq('workspace_id',WORKSPACE_ID),
-          supabase.from('member_contacts').select('*').eq('workspace_id',WORKSPACE_ID).order('created_at',{ascending:false}),
+          profile.role==='admin'?supabase.from('member_contacts').select('*').eq('workspace_id',WORKSPACE_ID).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
           supabase.from('tournament_fixtures').select('*').eq('workspace_id',WORKSPACE_ID).order('fixture_date',{ascending:true,nullsFirst:false}).order('start_time',{ascending:true,nullsFirst:false}).order('display_order',{ascending:true}),
           supabase.from('availability').select('*').eq('workspace_id',WORKSPACE_ID),
           supabase.from('announcement_reads').select('announcement_id,user_id,display_name,acknowledged_at').eq('workspace_id',WORKSPACE_ID)
@@ -166,7 +161,7 @@ function App(){
       if(!navigator.onLine||errors.some(r=>isNetworkError(r.error))){fallback(true);return;}
       if(errors.length){fallback(false);return;}
       setEvents(results[0].data||[]);setNews(results[1].data||[]);setSquad(results[2].data||[]);setRunSheet(results[3].data||[]);setMatchSelections(results[5].data||[]);setContacts(results[6].data||[]);setFixtures(results[7].data||[]);setAvailability(results[8].data||[]);setReads(results[9].data||[]);setReadsLoaded(true);
-      if(results[4].data?.travel_details){setTravelForm(t=>({...t,...results[4].data.travel_details}));setTravel(t=>({...t,...results[4].data.travel_details}));}
+      const details=results[4].data?.travel_details||null;setTravel(details);if(modalRef.current!=='travel')setTravelForm(details||{title:'',dates:'',destination:'',overview:'',departure:'',accommodation:'',transport:'',fixture_schedule:'',team_itinerary:''});
       setCompetitionReady(!compRes.error);setCompetitions(compRes.data||[]);
       setItineraries(travelRes[0].data||[]);setItinItems(travelRes[1].data||[]);setItinMembers(travelRes[2].data||[]);setTravelFresh(true);setFeedback(fbRes.data||[]);
       const savedAt=new Date().toISOString();
@@ -178,7 +173,7 @@ function App(){
   useEffect(()=>{
     const back=()=>{if(session&&profile&&mfaAllowed)loadData();};
     const lost=()=>{++syncSequence.current;setLoading(false);setSyncState('offline');clearRestrictedState();const snap=session?.user&&readCache(session.user.id);setFixtures(snap?.fixtures||[]);if(snap){setOfflineSince(snap.savedAt);setLastSync(snap.savedAt);}};
-    const visible=()=>{if(document.visibilityState==='hidden'){++syncSequence.current;setLoading(false);clearPrivateTravel();setContacts([]);setTeamMembers(null);setSigninCode(null);}else back();};
+    const visible=()=>{if(document.visibilityState==='hidden'){++syncSequence.current;setLoading(false);clearPrivateTravel();setContacts([]);setTeamMembers(null);setSigninCode(null);setInviteForm({display_name:'',email:'',mobile:'',role:'player'});}else back();};
     window.addEventListener('online',back);window.addEventListener('offline',lost);document.addEventListener('visibilitychange',visible);
     const poll=window.setInterval(()=>{if(document.visibilityState==='visible'&&session&&profile&&mfaAllowed&&navigator.onLine)loadData();},60000);
     return()=>{clearInterval(poll);window.removeEventListener('online',back);window.removeEventListener('offline',lost);document.removeEventListener('visibilitychange',visible);};
@@ -187,23 +182,35 @@ function App(){
   useEffect(()=>{let alive=true;if(!session||!profile||!mfaRequired){setMfaStatus('checking');return;}setMfaStatus('checking');supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({data,error})=>{if(alive)setMfaStatus(error?'error':data?.currentLevel==='aal2'&&data?.nextLevel==='aal2'?'verified':'required');}).catch(()=>{if(alive)setMfaStatus('error');});return()=>{alive=false;};},[session,profile,mfaRequired,mfaCheck]);
   useEffect(()=>{
     if(!isSupabaseConfigured){setAuthLoading(false);return;}
-    let alive=true;
-    supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setAuthLoading(false);}});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);setSession(next);if(event!=='TOKEN_REFRESHED')setProfile(null);});
+    let alive=true,observed=false;
+    function accept(event,next){
+      if(!alive)return;
+      const uid=next?.user?.id||null;
+      if(syncUser.current!==uid){syncUser.current=uid;++syncSequence.current;++privateSequence.current;roleRef.current=null;setProfile(null);setFixtures([]);clearRestrictedState();setSyncState('checking');setLastSync(null);setMfaStatus('checking');setPage('overview');setGreeting(null);setPassword('');setNewPassword('');setOtpCode('');setRecovery(event==='PASSWORD_RECOVERY');}
+      if(event==='PASSWORD_RECOVERY')setRecovery(true);
+      setSession(next);setAuthLoading(false);
+    }
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{observed=true;accept(event,next);});
+    supabase.auth.getSession().then(({data,error})=>{if(alive&&!observed){if(error)setAuthError('Unable to verify your sign-in.');accept('INITIAL_SESSION',data?.session||null);}}).catch(()=>{if(alive&&!observed){setAuthError('Unable to verify your sign-in.');setAuthLoading(false);}});
     return()=>{alive=false;subscription.unsubscribe();};
   },[]);
   useEffect(()=>{
+    let alive=true;
+    const uid=session?.user?.id;
+    const current=()=>alive&&mounted.current&&syncUser.current===uid;
     async function getProfile(){
-      if(!session?.user)return;
-      const fetchMembership=()=>supabase.from('memberships').select('role,display_name,workspace_id').eq('user_id',session.user.id).eq('workspace_id',WORKSPACE_ID).maybeSingle();
-      let {data,error}=await fetchMembership();
-      if(error&&!isNetworkError(error)){await supabase.auth.refreshSession().catch(()=>null);({data,error}=await fetchMembership());} // a stale sign-in token: refresh and try once more
-      if(error){if(isNetworkError(error)&&readCache(session.user.id)){setProfile({role:'offline',display_name:'Offline access',workspace_id:WORKSPACE_ID});return;}setAuthError(isNetworkError(error)?'Boundary could not connect. Check your internet connection, then try again.':'Boundary could not load your account. Please try again.');await supabase.auth.signOut({scope:'local'});return;}
-      if(!data){localStorage.removeItem(cacheKey(session.user.id));setAuthError('Your account is signed in, but it does not have access to the Blind Cricket ACT workspace. Ask an administrator to add your account.');await supabase.auth.signOut({scope:'local'});return;}
-      setProfile(data);
+      if(!uid)return;
+      try{
+        const {data,error}=await supabase.from('memberships').select('role,display_name,workspace_id').eq('user_id',uid).eq('workspace_id',WORKSPACE_ID).maybeSingle();
+        if(!current())return;
+        if(error){if(isNetworkError(error)&&readCache(uid)){setProfile({role:'offline',display_name:'Offline access',workspace_id:WORKSPACE_ID});return;}setAuthError('Boundary could not verify your account. Sign in again when online.');await supabase.auth.signOut({scope:'local'});return;}
+        if(!data){try{localStorage.removeItem(cacheKey(uid));}catch{}setAuthError('Your account does not have access to Blind Cricket ACT. Ask an administrator.');await supabase.auth.signOut({scope:'local'});return;}
+        setProfile(p=>p?.role===data.role&&p?.display_name===data.display_name&&p?.workspace_id===data.workspace_id?p:data);
+      }catch{if(current())setAuthError('Workspace verification failed. Please sign out and retry.');}
     }
-    if(session)getProfile();else setProfile(null);
-  },[session]);
+    if(uid)getProfile();else setProfile(null);
+    return()=>{alive=false;};
+  },[session?.user?.id]);
   useEffect(()=>{if(session&&profile&&mfaAllowed)loadData();},[session,profile,loadData,mfaAllowed]);
    // Client retries are safe: the edge function records one event per member/workspace.
    const firstSignInReported=useRef(new Set());
@@ -289,11 +296,12 @@ function App(){
   const joinStats=(()=>{const live=contacts.filter(c=>contactStatus(c).kind!=='none');const waiting=live.filter(c=>contactStatus(c).kind==='waiting');return {total:live.length,signedIn:live.length-waiting.length,waiting:waiting.length,waitingNames:waiting.map(c=>c.display_name)};})();
   // Keep sign-in status current while the access page is open.
   useEffect(()=>{if(page!=='access'||!isManager)return;const t=setInterval(()=>{if(document.visibilityState==='visible')loadMembers();},60000);const onVis=()=>{if(document.visibilityState==='visible')loadMembers();};document.addEventListener('visibilitychange',onVis);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',onVis);};},[page,isManager]);
-  async function loadMembers(){const r=await callInvite({action:'members'});if(r.error){flash(r.error);setTeamMembers([]);return;}setTeamMembers(r.members||[]);}
+  function privateRequestCurrent(uid,seq){return mounted.current&&syncUser.current===uid&&roleRef.current==='admin'&&privateSequence.current===seq&&document.visibilityState==='visible'&&navigator.onLine;}
+  async function loadMembers(){const uid=session?.user?.id,seq=privateSequence.current;if(!uid||!privateRequestCurrent(uid,seq))return;const r=await callInvite({action:'members'});if(!privateRequestCurrent(uid,seq))return;if(r.error){flash(r.error);setTeamMembers([]);return;}setTeamMembers(r.members||[]);}
   useEffect(()=>{if(page==='updates'&&isManager&&teamMembers===null)loadMembers();},[page,isManager]);
   useEffect(()=>{if((page==='access'||page==='travel'||page==='squad')&&isManager&&(page==='access'||teamMembers===null))loadMembers();},[page,isManager]);
   async function changeRole(m,newRole){if(newRole===m.role)return;setMemberBusy(m.user_id);const r=await callInvite({action:'set-role',user_id:m.user_id,role:newRole});setMemberBusy('');flash(r.error||r.message);loadMembers();loadData();}
-  async function makeSigninCode(m){setMemberBusy(m.user_id);const r=await callInvite({action:'signin-code',user_id:m.user_id});setMemberBusy('');if(r.error)return flash(r.error);
+  async function makeSigninCode(m){const uid=session?.user?.id,seq=privateSequence.current;if(!privateRequestCurrent(uid,seq))return;setMemberBusy(m.user_id);const r=await callInvite({action:'signin-code',user_id:m.user_id});setMemberBusy('');if(!privateRequestCurrent(uid,seq))return;if(r.error)return flash(r.error);
     const first=(r.name||'').split(' ')[0]||'there';setSigninCode({...r,user_id:m.user_id,message:'Hi '+first+', here is your Boundary sign-in code: '+r.code+'\n\n1. Open Boundary: '+window.location.origin+window.location.pathname+'\n2. Tap "I have a sign-in code"\n3. Enter your email ('+r.email+') and the code '+r.code+'\n4. Choose your password\n\nThe code works once and expires after a while, so use it soon. Message me if it gives you trouble.'});}
   async function copySigninMessage(){try{await navigator.clipboard.writeText(signinCode.message);flash('Message copied. Paste it into WhatsApp.');}catch(_e){flash('Copy did not work. Select the message and copy it.');}}
   async function removeMember(m){if(!window.confirm('Remove '+(m.display_name||m.email)+' from Boundary? They will lose access straight away and stop receiving alerts. You can invite them again later.'))return;setMemberBusy(m.user_id);const r=await callInvite({action:'remove',user_id:m.user_id});setMemberBusy('');flash(r.error||r.message);loadMembers();loadData();}
@@ -332,7 +340,7 @@ function App(){
   useEffect(()=>{const on=()=>setCanInstall(true);window.addEventListener('boundary-installable',on);return()=>window.removeEventListener('boundary-installable',on);},[]);
   function dismissInstallTip(){try{localStorage.setItem('boundary-install-dismissed',String(Date.now()+14*86400000));}catch(_e){}setInstallTip(false);}
   async function installNow(){if(!deferredInstall)return;deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);deferredInstall=null;setCanInstall(false);if(r?.outcome==='accepted')flash('Boundary is on your Home Screen. Open it from the new icon.');}
-  async function signOut(){++syncSequence.current;clearRestrictedState();setFixtures([]);try{if(pushSupported&&pushState==='on'){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await supabase.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}}}catch(_e){}setPushState('checking');const uid=session?.user?.id;if(uid){localStorage.removeItem(cacheKey(uid));}setOfflineSince(null);await supabase.auth.signOut({scope:'local'});setProfile(null);setPage('overview');}
+  async function signOut(){const uid=session?.user?.id;syncUser.current=null;++syncSequence.current;clearRestrictedState();setFixtures([]);setProfile(null);setSession(null);try{if(pushSupported&&pushState==='on'){const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await supabase.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}}}catch(_e){}setPushState('checking');if(uid){try{localStorage.removeItem(cacheKey(uid));}catch{}}setOfflineSince(null);await supabase.auth.signOut({scope:'local'});setProfile(null);setPage('overview');}
   async function inviteMember(e){e.preventDefault();setInviteBusy(true);const r=await callInvite({action:'invite',...inviteForm});setInviteBusy(false);if(r.error)return flash(r.error);setInviteForm({display_name:'',email:'',mobile:'',role:'player'});flash(r.message&&r.message!=='Invitation sent.'?r.message:'Invitation sent. They will get an email to set their password.');loadData();loadMembers();}
   async function addEvent(e){e.preventDefault();const {date,...eventFields}=eventForm;const {error}=editingEvent?await supabase.from('events').update({...eventFields,event_date:date}).eq('id',editingEvent.id):await supabase.from('events').insert({...eventFields,workspace_id:WORKSPACE_ID,event_date:date}).select();if(error)return flash(isNetworkError(error)?'You are offline. Changes can be saved once you reconnect.':error.message);setModal('');setEventForm({title:'',date:'',time:'',location:'',type:'Training',note:''});flash(editingEvent?'Event updated.':'Event published to the team.');setEditingEvent(null);loadData();}
   function openEventEditor(ev=null){setEditingEvent(ev);setEventForm(ev?{title:ev.title||'',date:ev.event_date||'',time:ev.time||'',location:ev.location||'',type:ev.type||'Training',note:ev.note||''}:{title:'',date:'',time:'',location:'',type:'Training',note:''});setModal('event');}
@@ -368,7 +376,7 @@ function App(){
   const listedUpcoming=filterFixtures(upcomingFixtures,competitionFilter),listedPast=filterFixtures(pastFixtures,competitionFilter);
   const nextFixture=upcomingFixtures[0];
   const currentMatch=fixtures.find(f=>f.id===activeFixture);
-  const venueLocation=f=>competitions.find(c=>c.id===f.competition_id)?.location||'';
+  const venueLocation=f=>competitions.find(c=>c.id===f.competition_id)?.location||travel?.destination||'';
   const statusLabel=s=>({scheduled:'Scheduled',time_tbc:'Time to be confirmed',venue_tbc:'Venue to be confirmed',completed:'Completed',cancelled:'Cancelled'})[s]||s;
   const fmtTime=t=>{if(!t)return 'Time TBC';const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm');};
   const teamState=fid=>{const sel=matchSelections.filter(x=>x.fixture_key===fid&&x.selected_for_match);return !sel.length?'Team not selected':sel.some(x=>x.published)?'Team published':'Draft selection';};
@@ -435,7 +443,7 @@ function App(){
   if(!session&&codeMode)return <main className="auth-screen"><div className="auth-tools"><DisplaySettings/></div><form className="auth-card" onSubmit={useCode}><ClubLockup/><h1>Enter your code</h1><p className="auth-copy">Enter the code from your email or message, with your email address, to choose your password.</p><label className="field">Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label className="field">Sign-in code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={12} required value={otpCode} onChange={e=>setOtpCode(e.target.value)} /></label>{authError&&<p className="auth-error" role="alert">{authError}</p>}{authInfo&&<p className="auth-info" role="status">{authInfo}</p>}<button className="primary-button full" disabled={authBusy}>{authBusy?'Checking…':'Continue'}</button><button type="button" className="text-button forgot-link" onClick={sendReset} disabled={authBusy}>Send me a new code</button><button type="button" className="text-button forgot-link" onClick={()=>{setAuthError('');setAuthInfo('');setCodeMode(false);}}>Back to sign in</button></form></main>;
   if(!session)return <main className="auth-screen"><div className="auth-tools"><DisplaySettings/></div><form className="auth-card" onSubmit={signIn}><ClubLockup/><h1>Welcome to Boundary</h1><p className="auth-copy">Sign in to see your team's schedule, updates and match-day information.</p><label className="field">Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} /></label><label className="field">Password<input type={showPw?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} /></label>{showPwToggle}{authError&&<p className="auth-error" role="alert">{authError}</p>}{authInfo&&<p className="auth-info" role="status">{authInfo}</p>}<button className="primary-button full" disabled={authBusy}>{authBusy?'Please wait…':<><LockKeyhole size={16} aria-hidden="true"/> Sign in</>}</button><button type="button" className="text-button forgot-link" onClick={sendReset} disabled={authBusy}>Forgot password?</button><button type="button" className="text-button forgot-link" onClick={()=>{setAuthError('');setCodeMode(true);}}>I have a sign-in code</button><p className="auth-foot">Access is by invitation. Contact your team administrator if you need an account.</p></form></main>;
   if(recovery)return <main className="auth-screen"><div className="auth-tools"><DisplaySettings/></div><form className="auth-card" onSubmit={saveNewPassword}><ClubLockup/><h1>Choose your password</h1><p className="auth-copy">Choose a password for {session.user.email}. You will use it to sign in from now on.</p><input type="email" autoComplete="username" value={session.user.email} readOnly className="visually-hidden" aria-hidden="true" tabIndex={-1}/><label className="field">New password<input type={showPw?'text':'password'} autoComplete="new-password" required minLength={8} value={newPassword} onChange={e=>setNewPassword(e.target.value)} /></label>{showPwToggle}{authError&&<p className="auth-error" role="alert">{authError}</p>}<button className="primary-button full" disabled={authBusy}>{authBusy?'Saving…':'Save new password'}</button></form></main>;
-  if(!profile)return <div className="auth-screen"><div className="auth-card"><ClubLockup/><h1>Checking workspace access</h1><p>{authError||'Loading your team permissions…'}</p></div></div>;
+  if(!profile)return <div className="auth-screen"><div className="auth-card"><ClubLockup/><h1>Checking workspace access</h1><p role="status">{authError||'Loading your team permissions…'}</p><button className="secondary-button" onClick={signOut}>Sign out</button></div></div>;
   if(mfaRequired&&!mfaAllowed)return mfaStatus==='checking'?<main className="auth-screen"><section className="auth-card"><h1>Checking administrator verification</h1><p role="status">Checking your secure sign-in…</p></section></main>:mfaStatus==='error'?<main className="auth-screen"><section className="auth-card"><h1>Verification unavailable</h1><p>Connect to the internet to verify your administrator account.</p><button className="primary-button" onClick={()=>setMfaCheck(n=>n+1)}>Retry</button><button className="secondary-button" onClick={signOut}>Sign out</button></section></main>:<AdminMfa supabase={supabase} onVerified={()=>setMfaCheck(n=>n+1)} onSignOut={signOut}/>;
   const pageName=page==='match'?'Match':navItems.find(n=>n[0]===page)?.[1]||'Overview';
   return <div className="app-shell"><a className="skip-link" href="#main-content">Skip to main content</a>
@@ -531,4 +539,4 @@ function PanelHead({title,subtitle,action}){return <div className="panel-heading
 function Empty({text}){return <div className="empty-state">{text}</div>}
 function InfoCard({icon:Icon,title,value}){return <div className="info-card"><Icon size={19}/><div><span>{title}</span><strong>{value}</strong></div></div>}
 function Field({label,children}){return <label className="field"><span>{label}</span>{children}</label>}
-createRoot(document.getElementById('root')).render(<SessionGuard supabase={supabase}><App/></SessionGuard>);
+createRoot(document.getElementById('root')).render(new URLSearchParams(window.location.search).get('preview')==='1'?<PreviewScreen/>:<SessionGuard supabase={supabase}><App/></SessionGuard>);

@@ -1,0 +1,19 @@
+# Boundary ACT release review — development only
+
+Verified run 49053149277 passed real local Supabase Auth and REST room permissions, including reassignment, publication withdrawal, manager/admin all numbers, assigned occupant own number, coach own number, revocation, MFA and audit. Run 49053149331 passed JS/build and disposable PostgreSQL. No hosted staging cost.
+
+## Fixed during review
+- Preview starts without creating a live Supabase client or mounting the real App authentication effects.
+- GitHub Pages build only runs from main even if manually dispatched; explicitly wire the MFA release variable (default false until coordinated rollout).
+- Invalidate pending workspace and contact directory responses when account, role, background or network state changes; clear additional sensitive forms; make sign-out clear UI immediately.
+- Preserve in-progress tournament form during background synchronisation; query contacts only for admin; clear former-role fixture view; use legacy campaign location fallback for Maps.
+- Fixture calendar export strips arbitrary notes and private data; escaped line breaks and deterministic all-day dates; calendar times remain floating local venue time (not yet explicit TZID).
+- One-minute inactivity warning and keyboard-focusable lock heading; no change to 15-minute timeout. Actual assistive technology still needs testing.
+
+## Remaining release blockers and decisions
+- Actual mobile VoiceOver/TalkBack, real device push delivery, sign-in/recovery, browser interaction and offline tests. Automated Auth REST tests do not cover the React UI.
+- One live administrator only; agree a trusted recovery administrator and rehearse recovery before enabling MFA. Coordinate frontend variable VITE_REQUIRE_ADMIN_MFA, staged policies and Edge secrets BOUNDARY_REQUIRE_ADMIN_MFA. Existing deployments don't automatically pick up staging drafts.
+- Review production schema drift, database advisor warnings and restore strategy; actual encrypted backup/restore rehearsal needed. No production changes made. Review the shared campaign text for private flight/hotel details before any release; migrate only approved information to restricted itineraries. Free-text fields cannot guarantee prevention of sensitive data entered in the wrong place.
+- Match selection edit currently unpublishes then upserts in two requests; failure can leave a draft. Run-sheet bulk shifts can partially apply. Match deletion confirmation says team selection lost, but legacy fixture_key selection records are not proven cascaded. Must fix/review before calling release fully ready.
+- Legacy campaign schedule includes all fixtures; separate per-competition travel association not implemented. PlayHQ optional and no live key.
+- No independent penetration test, real browser accessibility certification, or guaranteed server-side idle timeout. Public demo is synthetic, not acceptance testing. No paid resources or production deployment.
