@@ -15,3 +15,22 @@ jobs:
       - run: npm test
       - run: npm install
       - run: npm run build
+
+  audit-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-test-only
+          POSTGRES_DB: boundary_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d boundary_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test audit triggers and access policies on disposable PostgreSQL
+        run: |
+          cat tests/sql/audit_setup.sql docs/STAGING_TRAVEL_AUDIT.sql tests/sql/audit_checks.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d boundary_test -v ON_ERROR_STOP=1
