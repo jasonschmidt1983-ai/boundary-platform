@@ -1,7 +1,7 @@
 // Boundary service worker: shows team alerts and opens the app when one is tapped.
 // Keeps a copy of the app itself on the phone so Boundary still opens with poor or no signal.
 // Team information is cached separately by the app; nothing from the database is stored here.
-const SHELL = 'boundary-shell-v6';
+const SHELL = 'boundary-shell-v7';
 const CORE = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));
@@ -28,12 +28,12 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
-  const title = data.title || 'Boundary';
+  const title = 'Boundary';
   event.waitUntil(self.registration.showNotification(title, {
-    body: data.body || 'There is a new update in Boundary.',
+    body: 'Open Boundary to view your latest update.',
     icon: 'icon-192.png',
     badge: 'icon-192.png',
-    data: { url: data.url || self.registration.scope },
+    data: { url: self.registration.scope },
   }));
 });
 self.addEventListener('notificationclick', (event) => {
