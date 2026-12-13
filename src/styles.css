@@ -389,3 +389,18 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .sidebar nav{overflow:visible;flex-shrink:0;gap:8px}.sidebar .brand{padding-bottom:18px}.sidebar .team-switch{margin-bottom:14px}.nav-group{display:grid;gap:3px}.nav-group+.nav-group{padding-top:9px;border-top:1px solid #ffffff26}.nav-group-label{margin:0 12px 3px;color:#c2d5e8;font-weight:700;font-size:.72rem;letter-spacing:.065em;text-transform:uppercase}.nav-group .nav-link{min-height:44px;padding:10px 12px}.nav-group .nav-link.active{box-shadow:inset 3px 0 #ffc72c}.nav-group .nav-link.active svg{color:#ffc72c}.sidebar-bottom{padding-top:12px}.game-view-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.game-view-switch button{min-height:44px;flex:1 1 125px}.game-view-switch button[aria-pressed=true]{background:#082b50;color:white;border:2px solid currentColor;outline:2px solid #082b50;outline-offset:1px}.nav-link:focus-visible,.game-view-switch button:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}
 
 .release-summary ul{list-style:none;padding:0;margin:12px 0}.release-summary li{border-top:1px solid #d9e5ef;padding:12px 0}.release-summary li p{margin:5px 0 0}.release-summary h3{margin-top:12px}.release-summary li strong{font-size:1rem}.release-summary+button{margin-top:8px}
+
+/* Keep official marks centred within fixed square frames; do not stretch artwork. */
+.club-lockup{display:grid;justify-items:center;align-content:center;width:100%;margin-inline:auto;text-align:center;gap:6px}
+.club-lockup .club-lockup-logo{display:block;width:min(150px,100%);height:auto;aspect-ratio:1/1;object-fit:contain;object-position:center;margin:0 auto}
+.club-lockup .on-boundary{display:flex;align-items:center;justify-content:center;margin:0;min-width:0;gap:6px}
+.sidebar .brand{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;column-gap:12px;flex-shrink:0}
+.brand .club-mark{display:block;width:46px;height:46px;object-fit:contain;object-position:center;padding:3px;align-self:center;justify-self:center}
+.brand>div{min-width:0;line-height:1.18;overflow-wrap:anywhere}
+.brand>div>span{margin-top:4px}
+.team-switch{align-items:center;flex-shrink:0}
+.team-switch .team-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;overflow:hidden}
+.team-avatar img{display:block;object-fit:contain;object-position:center;max-width:100%;max-height:100%}
+.topbar .breadcrumb{align-items:center;flex-wrap:nowrap}
+.topbar-mark{flex:0 0 28px;margin:0;object-position:center;align-self:center}
+@media(max-width:900px){.topbar-mark{display:block}.topbar .breadcrumb strong{min-width:0;overflow-wrap:anywhere}}

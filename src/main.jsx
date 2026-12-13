@@ -55,9 +55,9 @@ const fmtDate = value => new Date(value+'T12:00:00').toLocaleDateString('en-AU',
 const BrandMark=({size=42})=><svg className="brand-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#082b50"/><path d="M52.7 28.4 A21 21 0 1 1 39.2 12.3" fill="none" stroke="#ffc72c" strokeWidth="5" strokeLinecap="round"/><circle cx="34.6" cy="29.8" r="1.7" fill="#ffc72c" opacity=".4"/><circle cx="39.6" cy="25.6" r="2.2" fill="#ffc72c" opacity=".65"/><circle cx="44.7" cy="21.3" r="2.6" fill="#ffc72c" opacity=".9"/><circle cx="51.9" cy="15.3" r="6.2" fill="#fff"/><circle cx="49.8" cy="13.8" r="1" fill="#082b50"/><circle cx="53.9" cy="14.3" r="1" fill="#082b50"/><circle cx="51.8" cy="17.6" r="1" fill="#082b50"/></svg>;
 const CLUB=brandFor(WORKSPACE_ID);
 // Auth screens: the club's full logo, with Boundary credited underneath.
-const ClubLockup=()=>CLUB?<div className="club-lockup"><img src={CLUB.logo} alt={CLUB.name} width="150" height="154"/><p className="on-boundary"><BrandMark size={18}/> on Boundary</p></div>:<BrandMark/>;
+const ClubLockup=()=>CLUB?<div className="club-lockup"><img className="club-lockup-logo" src={CLUB.logo} alt={CLUB.name} width="150" height="150"/><p className="on-boundary"><BrandMark size={18}/> on Boundary</p></div>:<BrandMark/>;
 // Menu: the club's mark and name, with Boundary as the platform.
-const SidebarBrand=()=>CLUB?<div className="brand"><img className="club-mark" src={CLUB.shield} alt="" width="46" height="41"/><div><strong>{CLUB.name}</strong><span>ON BOUNDARY</span></div></div>:<div className="brand"><BrandMark/><div><strong>Boundary</strong><span>TEAM PLATFORM</span></div></div>;
+const SidebarBrand=()=>CLUB?<div className="brand"><img className="club-mark" src={CLUB.shield} alt="" width="46" height="46"/><div><strong>{CLUB.name}</strong><span>ON BOUNDARY</span></div></div>:<div className="brand"><BrandMark/><div><strong>Boundary</strong><span>TEAM PLATFORM</span></div></div>;
 function downloadIcs(name,text){const blob=new Blob([text],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);}
 // Offline copy of the team information this person can see, kept on their device only.
 const cacheKey=uid=>'boundary-cache-'+uid;
@@ -65,7 +65,8 @@ const readCache=uid=>{try{return readOfflineSnapshot(window.localStorage,cacheKe
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(_e){return null;}};
 const writeJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(_e){}};
 const isNetworkError=err=>!navigator.onLine||/fetch|network|load failed|timeout/i.test(String(err?.message||err||''));
-if(typeof navigator!=='undefined'&&'serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+const previewOnly=import.meta.env.VITE_TEST_PREVIEW==='true'||new URLSearchParams(window.location.search).get('preview')==='1';
+if(!previewOnly&&typeof navigator!=='undefined'&&'serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 let deferredInstall=null;
 if(typeof window!=='undefined')window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;window.dispatchEvent(new Event('boundary-installable'));});
 const b64ToBytes=b=>{const p='='.repeat((4-b.length%4)%4);const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
@@ -596,4 +597,4 @@ function PanelHead({title,subtitle,action}){return <div className="panel-heading
 function Empty({text}){return <div className="empty-state">{text}</div>}
 function InfoCard({icon:Icon,title,value}){return <div className="info-card"><Icon size={19}/><div><span>{title}</span><strong>{value}</strong></div></div>}
 function Field({label,children}){return <label className="field"><span>{label}</span>{children}</label>}
-createRoot(document.getElementById('root')).render(new URLSearchParams(window.location.search).get('preview')==='1'?<PreviewScreen/>:<SessionGuard supabase={supabase}><App/></SessionGuard>);
+createRoot(document.getElementById('root')).render(previewOnly?<PreviewScreen/>:<SessionGuard supabase={supabase}><App/></SessionGuard>);

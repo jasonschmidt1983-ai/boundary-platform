@@ -34,3 +34,27 @@ jobs:
       - name: Test audit triggers and access policies on disposable PostgreSQL
         run: |
           cat tests/sql/audit_setup.sql docs/STAGING_TRAVEL_AUDIT.sql tests/sql/audit_checks.sql docs/STAGING_TRAVEL_RETENTION.sql tests/sql/retention_checks.sql tests/sql/sharing_setup.sql docs/STAGING_TRAVEL_SHARING.sql tests/sql/sharing_checks.sql tests/sql/role_matrix_setup.sql docs/STAGING_ADMIN_PERMISSIONS.sql docs/STAGING_ADMIN_MFA.sql tests/sql/role_matrix_checks.sql | docker exec -i ${{ job.services.postgres.id }} psql -U postgres -d boundary_test -v ON_ERROR_STOP=1
+
+  preview-artifact:
+    needs: [test, audit-sql]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Build isolated static preview (no sign-in or database)
+        run: npm run build
+        env:
+          VITE_TEST_PREVIEW: 'true'
+      - name: Remove install and offline worker files from test distribution
+        run: |
+          rm -f dist/sw.js dist/manifest.webmanifest
+          sed -i '/rel="manifest"/d' dist/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boundary-act-test-preview
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

@@ -25,6 +25,8 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     const page=await ctx.newPage();const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(app);
+    const logo=page.locator('.club-lockup-logo');await logo.waitFor();await logo.evaluate(img=>img.decode());
+    const loginBox=await logo.boundingBox(),lockupBox=await page.locator('.club-lockup').boundingBox();assert.ok(Math.abs(loginBox.x+loginBox.width/2-lockupBox.x-lockupBox.width/2)<2,'Login logo not centred');assert.ok(Math.abs(loginBox.width-loginBox.height)<2,'Login logo frame not square');
     await page.getByLabel('Email address',{exact:true}).fill(accounts[role].email);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
@@ -38,6 +40,8 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     // Wait for the signed-in navigation button, then open the sidebar.
     if(width<600){const menu=page.getByRole('button',{name:'Open navigation'});await menu.waitFor({state:'visible',timeout:30000});await menu.click();}
     await page.getByRole('navigation',{name:'Main navigation'}).waitFor({state:'visible',timeout:30000});
+    const mark=page.locator('.sidebar .club-mark'),brandCopy=page.locator('.sidebar .brand>div');await mark.evaluate(img=>img.decode());const mb=await mark.boundingBox(),cb=await brandCopy.boundingBox();assert.ok(Math.abs(mb.width-mb.height)<2,'Sidebar logo frame not square');assert.ok(Math.abs(mb.y+mb.height/2-cb.y-cb.height/2)<2,'Sidebar logo not aligned with title');
+    if(width<600){const mobileMark=page.locator('.topbar-mark');await mobileMark.evaluate(img=>img.decode());const tb=await mobileMark.boundingBox();assert.ok(tb&&Math.abs(tb.width-tb.height)<2,'Mobile logo not square');}
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Logistics',exact:true}).click();
     const panel=page.locator('.room-panel');
     await panel.waitFor({state:'visible',timeout:30000});

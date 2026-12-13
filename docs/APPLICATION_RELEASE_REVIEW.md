@@ -32,3 +32,6 @@ One shared grouped navigation: Overview; On the field (Matches, Squad, Training 
 
 ## Release preflight
 Navigation CI 49057020042 and local security/browser CI 49057020058 passed. Production metadata shows one administrator, no verified TOTP and older schema. Added local-only setup page and synthetic backup-factor recovery test; a real admin must enrol and test their own authenticators and confirm a recovery custodian and encrypted backup before enforcement. See PRODUCTION_RELEASE_RUNBOOK.md. No production changes.
+
+## Logo and test distribution
+Align the existing ACT logo in a centred square login frame, fixed square sidebar frame centred alongside the text, team badge and compact header. Use object-fit contain and prevent flex shrink; keep official artwork unchanged. No screenshot supplied and binary artwork could not be visually inspected here; physical device/optical alignment remains to verify. Browser smoke checks bounding geometry and image decode on narrow and wide real app layouts. Validation builds a downloadable static preview with VITE_TEST_PREVIEW=true, no Supabase initialisation, no service worker registration or sign-in, and no install files. It is a synthetic demo, not a production Pages deployment or full hosted Auth test. Existing live database and main remain untouched. No extra paid hosting.

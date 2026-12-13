@@ -6,7 +6,7 @@ const url = import.meta.env.VITE_SUPABASE_URL || 'https://hjtpfnodnnssisekyfkz.s
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_hIWrxeHEo81jb0TvqWKluQ_ljHRdo4p';
 
 // Public demo must never initialise Auth or connect to hosted data.
-const preview = new URLSearchParams(window.location.search).get('preview') === '1';
+const preview = import.meta.env.VITE_TEST_PREVIEW === 'true' || new URLSearchParams(window.location.search).get('preview') === '1';
 export const isSupabaseConfigured = !preview && Boolean(url && key);
 export const supabase = isSupabaseConfigured
   ? createClient(url, key, {
