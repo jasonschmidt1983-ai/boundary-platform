@@ -30,6 +30,12 @@ Deno.serve(async (req) => {
       return json({ error: "Only an administrator can manage access." }, 403);
     }
 
+    // Must be enabled together with the staging RLS and frontend MFA flag.
+    if (membership.role === "admin" && Deno.env.get("BOUNDARY_REQUIRE_ADMIN_MFA") === "true") {
+      const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+      if (assuranceError || assurance?.currentLevel !== "aal2" || assurance?.nextLevel !== "aal2") return json({ error: "Administrator verification required." }, 403);
+    }
+
     const ASSIGNABLE = ["player", "coach", "captain", "vice_captain", "support", "manager"];
 
     // List everyone with access to this workspace (administrators only).

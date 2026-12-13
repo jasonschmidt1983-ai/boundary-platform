@@ -47,6 +47,12 @@ Deno.serve(async (req) => {
       .eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
     if (!membership) return json({ error: "You are not a member of this team." }, 403);
 
+    // Must be enabled together with the staging RLS and frontend MFA flag.
+    if (membership.role === "admin" && Deno.env.get("BOUNDARY_REQUIRE_ADMIN_MFA") === "true") {
+      const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+      if (assuranceError || assurance?.currentLevel !== "aal2" || assurance?.nextLevel !== "aal2") return json({ error: "Administrator verification required." }, 403);
+    }
+
     // Load or create the signing keys.
     let { data: cfg } = await admin.from("push_config").select("vapid_public, vapid_private").eq("id", 1).maybeSingle();
     if (!cfg) {
