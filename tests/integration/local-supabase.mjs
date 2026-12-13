@@ -128,14 +128,17 @@ assert.ok(auditDenied.error||auditDenied.data?.length===0);
 const tamper=await admin.from('travel_audit_log').delete().eq('itinerary_id',itinerary);assert.ok(tamper.error,'Browser admin must not delete audit');
 // Room permissions are tested using real Auth-issued JWTs and direct REST.
 const roomRead=client=>client.rpc('boundary_room_plans',{p_workspace:workspace});
-const plan={label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',capacity:1,occupants:[accounts.vice.id]}]};
+const plan={label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',hotel_room_number:'094',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',hotel_room_number:'812-A',capacity:1,occupants:[accounts.vice.id]}]};
 const saveRoom=(client,id,rev,p)=>client.rpc('boundary_save_room_plan',{p_workspace:workspace,p_stay:id,p_revision:rev,p_plan:p});
 const roomStay=must(await saveRoom(admin,null,null,plan),'Create room draft');
 assert.equal(must(await roomRead(accounts.assigned.client),'Draft hidden').stays.length,0);
 for(const role of ['manager','coach']){
- const d=must(await roomRead(accounts[role].client),'Staff draft '+role);assert.equal(d.stays[0].rooms.length,2);assert.equal(d.editable,false);assert.equal(d.members.length,0);assert.equal(d.stays[0].rooms[0].occupants[0].user_id,null);
+ const d=must(await roomRead(accounts[role].client),'Staff draft '+role);assert.equal(d.stays[0].rooms.length,2);assert.equal(d.editable,false);assert.equal(d.members.length,0);assert.equal(d.stays[0].rooms[0].occupants[0].user_id,null);assert.equal(d.room_numbers,role==='manager');if(role==='manager'){assert.equal(d.stays[0].rooms[0].hotel_room_number,'094');assert.equal(d.stays[0].rooms[1].hotel_room_number,'812-A');}else{assert.ok(d.stays[0].rooms.every(r=>!Object.hasOwn(r,'hotel_room_number')));}
 }
 let roomState=must(await roomRead(admin),'Admin draft').stays[0];
+assert.equal(roomState.rooms[0].hotel_room_number,'094');
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,{...plan,rooms:[plan.rooms[0],{...plan.rooms[1],hotel_room_number:'094'}]})).error,'Duplicate hotel room number allowed');
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,{...plan,rooms:[{...plan.rooms[0],hotel_room_number:'door/code'},plan.rooms[1]]})).error,'Invalid hotel room number allowed');
 const invalid={...plan,rooms:[{...plan.rooms[0],capacity:1},plan.rooms[1]]};
 assert.ok((await saveRoom(admin,roomStay,roomState.revision,invalid)).error,'Overcapacity allowed');
 assert.ok((await saveRoom(admin,roomStay,roomState.revision,{...plan,rooms:[plan.rooms[0],{...plan.rooms[1],occupants:[accounts.assigned.id]}]})).error,'Duplicate allocation allowed');
@@ -145,13 +148,14 @@ assert.equal(must(await roomRead(admin),'Rollback').stays[0].revision,roomState.
 must(await saveRoom(admin,roomStay,roomState.revision,{...plan,published:true}),'Publish rooms');
 assert.ok((await saveRoom(admin,roomStay,roomState.revision,plan)).error,'Stale revision allowed');
 for(const role of ['assigned','captain','vice']){
- const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));
+ const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));assert.equal(d.room_numbers,false);assert.ok(!Object.hasOwn(d.stays[0].rooms[0],'hotel_room_number'),'Room number leaked to ordinary occupant');
 }
 for(const role of ['unassigned','other'])assert.equal(must(await roomRead(accounts[role].client),'No room '+role).stays.length,0);
 for(const role of ['coach','manager','captain','assigned','vice','unassigned','other'])assert.ok((await saveRoom(accounts[role].client,roomStay,2,plan)).error,'Unauthorised room edit '+role);
 assert.ok((await roomRead(anonymous)).error,'Anonymous room access');
 assert.ok((await accounts.manager.client.schema('boundary_private').from('room_stays').select('id')).error,'Private table exposed');
-assert.equal(must(await roomRead(admin),'Room audit').audit.length,2);
+const roomHistory=must(await roomRead(admin),'Room audit').audit;assert.equal(roomHistory.length,2);assert.ok(roomHistory.every(a=>!Object.hasOwn(a,'hotel_room_number')));
+const managerRooms=must(await roomRead(accounts.manager.client),'Manager published room numbers');assert.equal(managerRooms.stays[0].rooms[0].hotel_room_number,'094');assert.equal(managerRooms.stays[0].rooms[1].hotel_room_number,'812-A');
 
 // Revoke membership while the assigned player still holds a valid Auth-issued JWT.
 sql("delete from public.memberships where user_id='"+accounts.assigned.id+"' and workspace_id='"+workspace+"';");
