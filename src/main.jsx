@@ -9,6 +9,7 @@ applyPrefs(loadPrefs());
 
 const WORKSPACE_ID = 'a0402700-0000-4000-8000-000000000001';
 import AdminSecurity from './AdminSecurity.jsx';
+import {resumeSetup,forgetSetup} from './securityResume.js';
 import AdministratorOnboarding from './AdministratorOnboarding.jsx';
 const navItems = [
   ['overview','Overview',Activity],['gameday','Game day',Timer],['matches','Matches',Trophy],['calendar','Training & events',CalendarDays],['squad','Team lists',Users],['run-sheet','Game-day run sheet',ClipboardList],['travel','Tournament & travel',Plane],['updates','Announcements',Megaphone],['access','Manage access',ShieldCheck],['accessibility','Accessibility',AccessIcon]
@@ -98,6 +99,7 @@ function App(){
   function ackLaterClose(){if(ackItem)setAckLater(l=>[...l,ackItem.id]);setModal('');setAckItem(null);}
   function closeWelcome(){try{localStorage.setItem('boundary-welcomed-'+session.user.id,String(Date.now()));}catch{/* storage unavailable */}setModal('');}
   const role=profile?.role||'player',isManager=['admin','manager'].includes(role),canSelectTeam=['admin','manager','coach','captain','vice_captain'].includes(role);
+  useEffect(()=>{if(role==='admin'&&session?.user?.id&&resumeSetup(WORKSPACE_ID,session.user.id))setPage('access');},[role,session?.user?.id]);
   const flash=message=>{setNotice(message);window.clearTimeout(window.__boundaryFlash);window.__boundaryFlash=window.setTimeout(()=>setNotice(''),Math.min(9000,Math.max(3500,String(message).length*70)))};
   const loadData=useCallback(async()=>{
     if(!supabase||!session)return;
@@ -132,9 +134,10 @@ function App(){
   useEffect(()=>{const back=()=>{if(session&&profile)loadData();};window.addEventListener('online',back);return()=>window.removeEventListener('online',back);},[session,profile,loadData]);
   useEffect(()=>{
     if(!isSupabaseConfigured){setAuthLoading(false);return;}
-    let alive=true;
-    supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setAuthLoading(false);}});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);setSession(next);if(event!=='TOKEN_REFRESHED')setProfile(null);});
+    let alive=true,uid=null,observed=false;
+    function accept(event,next){if(!alive)return;const nextUid=next?.user?.id||null;if(uid!==nextUid){uid=nextUid;setProfile(null);}if(event==='PASSWORD_RECOVERY')setRecovery(true);setSession(old=>old?.access_token===next?.access_token?old:next);setAuthLoading(false);}
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{observed=true;accept(event,next);});
+    supabase.auth.getSession().then(({data})=>{if(alive&&!observed)accept('INITIAL_SESSION',data.session);});
     return()=>{alive=false;subscription.unsubscribe();};
   },[]);
   useEffect(()=>{
@@ -148,7 +151,7 @@ function App(){
       writeJSON(profileKey(session.user.id),data);setProfile(data);
     }
     if(session)getProfile();else setProfile(null);
-  },[session]);
+  },[session?.user?.id]);
   useEffect(()=>{if(session&&profile)loadData();},[session,profile,loadData]);
    // Client retries are safe: the edge function records one event per member/workspace.
    const firstSignInReported=useRef(new Set());
