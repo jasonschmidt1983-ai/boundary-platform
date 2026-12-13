@@ -47,9 +47,9 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     }else{
      await panel.getByText(expectedNumbers[role],{exact:false}).first().waitFor({timeout:20000});
      const body=await panel.innerText();
-     if(role==='assigned'){assert.equal(await panel.locator('.room-card').count(),1);assert.ok(!body.includes(otherNumber),'Previous room leaked in player interface');}
-     if(role==='coach'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(!body.includes(otherNumber),'Coach sees another room number');}
-     if(role==='manager'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(body.includes(otherNumber),'Manager cannot view all room numbers');}
+     if(role==='assigned'){assert.equal(await panel.locator('.room-card').count(),1);assert.ok(!body.split(/\s+/).includes(otherNumber),'Previous room leaked in player interface');}
+     if(role==='coach'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(!body.split(/\s+/).includes(otherNumber),'Coach sees another room number');}
+     if(role==='manager'){assert.equal(await panel.locator('.room-card').count(),2);assert.ok(body.split(/\s+/).includes(otherNumber),'Manager cannot view all room numbers');}
     }
     // Named scope must show the same authorised records; unassigned scope must hide linked stays.
     const scope=page.getByLabel('View tournament',{exact:true});

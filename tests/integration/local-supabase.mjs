@@ -169,6 +169,11 @@ assert.equal(must(await timedOverrides(),'Fixture deletion removes overrides').l
 
 // Room permissions are tested using real Auth-issued JWTs and direct REST.
 const roomRead=client=>client.rpc('boundary_room_plans',{p_workspace:workspace});
+// Inspect complete scalar values and explicitly assert the room fields. A three-digit
+// substring in a random UUID or timestamp is not a room number disclosure.
+function containsScalar(value,needle){if(value===needle)return true;if(Array.isArray(value))return value.some(v=>containsScalar(v,needle));if(value&&typeof value==='object')return Object.values(value).some(v=>containsScalar(v,needle));return false;}
+assert.equal(containsScalar({id:'0000094-abcd',time:'12:00:00.094'},'094'),false);
+assert.equal(containsScalar({rooms:[{hotel_room_number:'094'}]},'094'),true);
 const plan={competition_id:competition.id,label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',hotel_room_number:'094',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',hotel_room_number:'812-A',capacity:1,occupants:[accounts.vice.id]}]};
 const saveRoom=(client,id,rev,p)=>client.rpc('boundary_save_room_plan',{p_workspace:workspace,p_stay:id,p_revision:rev,p_plan:p});
 assert.ok((await saveRoom(admin,null,null,{...plan,competition_id:otherCompetition.id})).error,'Cross-workspace room link allowed');
@@ -191,7 +196,7 @@ assert.equal(must(await roomRead(admin),'Rollback').stays[0].revision,roomState.
 must(await saveRoom(admin,roomStay,roomState.revision,{...plan,published:true}),'Publish rooms');
 assert.ok((await saveRoom(admin,roomStay,roomState.revision,plan)).error,'Stale revision allowed');
 for(const role of ['assigned','captain','vice']){
- const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));assert.equal(d.room_numbers,false);assert.equal(d.stays[0].rooms[0].hotel_room_number,role==='vice'?'812-A':'094','Occupant must see own published number');assert.ok(!JSON.stringify(d).includes(role==='vice'?'094':'812-A'),'Another room number leaked');
+ const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));assert.equal(d.room_numbers,false);assert.equal(d.stays[0].rooms[0].hotel_room_number,role==='vice'?'812-A':'094','Occupant must see own published number');assert.ok(!containsScalar(d,role==='vice'?'094':'812-A'),'Another room number leaked');
 }
 for(const role of ['unassigned','other'])assert.equal(must(await roomRead(accounts[role].client),'No room '+role).stays.length,0);
 const coachPublished=must(await roomRead(accounts.coach.client),'Coach without assignment');assert.ok(coachPublished.stays[0].rooms.every(r=>!Object.hasOwn(r,'hotel_room_number')));
@@ -205,7 +210,7 @@ const managerRooms=must(await roomRead(accounts.manager.client),'Manager publish
  const moved={...plan,published:true,rooms:[{...plan.rooms[0],occupants:[accounts.captain.id]},{...plan.rooms[1],capacity:3,occupants:[accounts.vice.id,accounts.assigned.id,accounts.coach.id]}]};
  must(await saveRoom(admin,roomStay,revisionBeforeMove,moved),'Move assigned player and assign coach');
  const movedPlayer=must(await roomRead(accounts.assigned.client),'Moved player');
- assert.equal(movedPlayer.stays[0].rooms.length,1);assert.equal(movedPlayer.stays[0].rooms[0].hotel_room_number,'812-A');assert.ok(!JSON.stringify(movedPlayer).includes('094'),'Former room number remained visible');
+ assert.equal(movedPlayer.stays[0].rooms.length,1);assert.equal(movedPlayer.stays[0].rooms[0].hotel_room_number,'812-A');assert.ok(!containsScalar(movedPlayer,'094'),'Former room number remained visible');
  const assignedCoach=must(await roomRead(accounts.coach.client),'Coach own number only');assert.equal(assignedCoach.stays[0].rooms.length,2);assert.ok(!Object.hasOwn(assignedCoach.stays[0].rooms[0],'hotel_room_number'));assert.equal(assignedCoach.stays[0].rooms[1].hotel_room_number,'812-A');
  const currentRev=must(await roomRead(admin),'Current revision').stays[0].revision;
  must(await saveRoom(admin,roomStay,currentRev,{...moved,published:false}),'Withdraw room publication');
