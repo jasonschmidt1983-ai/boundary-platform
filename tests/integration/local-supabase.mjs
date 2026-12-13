@@ -42,12 +42,13 @@ const schema=[
  'docs/STAGING_TRAVEL_SHARING.sql',
  'docs/STAGING_ADMIN_MFA.sql',
  'docs/STAGING_TRIGGER_HARDENING.sql',
- 'docs/STAGING_ROOM_ALLOCATIONS.sql'
+ 'docs/STAGING_ROOM_ALLOCATIONS.sql',
+ 'docs/STAGING_ATOMIC_MATCH_OPERATIONS.sql'
 ];
 for(const path of schema){console.log('Apply '+path);execFileSync('psql',[db,'-X','-v','ON_ERROR_STOP=1','-q','-f',path],{stdio:'inherit'});}
 // Explicit test grants for base tables; no grants to anon; RLS still controls rows.
 // The hosted project's grants are not changed or assumed to match this harness.
-sql("grant select on public.workspaces,public.memberships,public.member_contacts to authenticated; grant select,insert,update,delete on public.match_selections,public.squad_members,public.tournament_fixtures,public.workspace_settings to authenticated; notify pgrst,'reload schema';");
+sql("grant select on public.workspaces,public.memberships,public.member_contacts to authenticated; grant select,insert,update,delete on public.match_selections,public.squad_members,public.tournament_fixtures,public.workspace_settings,public.run_sheet_items to authenticated; notify pgrst,'reload schema';");
 sql("insert into public.workspaces(id,name) values ('"+other+"','Synthetic other workspace');");
 const roles={admin:'admin',coach:'coach',captain:'captain',assigned:'player',unassigned:'player',manager:'manager',vice:'vice_captain',other:'admin'};
 const accounts={};
@@ -126,6 +127,41 @@ assert.ok(audit.length>=3);assert.ok(!JSON.stringify(audit).includes('Synthetic 
 const auditDenied=await accounts.assigned.client.from('travel_audit_log').select('id').eq('itinerary_id',itinerary);
 assert.ok(auditDenied.error||auditDenied.data?.length===0);
 const tamper=await admin.from('travel_audit_log').delete().eq('itinerary_id',itinerary);assert.ok(tamper.error,'Browser admin must not delete audit');
+// Transactional match and run-sheet operations use actual structured fixture IDs.
+const realFixture=must(await admin.from('tournament_fixtures').insert({workspace_id:workspace,match_label:'Synthetic transaction fixture',status:'scheduled'}).select('id').single(),'Structured fixture');
+const secondSquad=must(await admin.from('squad_members').insert({workspace_id:workspace,display_name:'Synthetic second player'}).select('id').single(),'Second roster');
+const selArgs={p_workspace:workspace,p_fixture:realFixture.id,p_member:squad.id,p_selected:true,p_batting:1,p_expected_updated_at:null};
+assert.ok((await accounts.assigned.client.rpc('boundary_save_match_selection',selArgs)).error,'Ordinary player saved selection');
+const selId=must(await accounts.coach.client.rpc('boundary_save_match_selection',selArgs),'Coach atomic select');
+const expected=[{id:squad.id,batting_order:1}];
+assert.equal(must(await accounts.captain.client.rpc('boundary_publish_match_selection',{p_workspace:workspace,p_fixture:realFixture.id,p_expected:expected}),'Captain atomic publish'),1);
+const selectionRows=client=>client.from('match_selections').select('*').eq('fixture_key',realFixture.id);
+assert.equal(must(await selectionRows(accounts.assigned.client),'Published atomic selection').length,1);
+assert.ok((await accounts.coach.client.rpc('boundary_save_match_selection',{...selArgs,p_batting:2})).error,'Stale selection edit accepted');
+assert.equal(must(await selectionRows(accounts.assigned.client),'Rejected edit preserved publication').length,1);
+assert.ok((await accounts.coach.client.rpc('boundary_save_match_selection',{...selArgs,p_member:secondSquad.id,p_batting:31})).error,'Invalid batting order accepted');
+assert.equal(must(await selectionRows(accounts.assigned.client),'Invalid edit preserved publication').length,1);
+must(await accounts.coach.client.rpc('boundary_save_match_selection',{...selArgs,p_member:secondSquad.id,p_batting:2}),'Second atomic edit');
+assert.equal(must(await selectionRows(accounts.assigned.client),'Atomic edit returns entire selection to draft').length,0);
+assert.ok((await accounts.captain.client.rpc('boundary_publish_match_selection',{p_workspace:workspace,p_fixture:realFixture.id,p_expected:expected})).error,'Outdated publication accepted');
+const refreshed=must(await selectionRows(admin),'Fresh selections').map(x=>({id:x.squad_member_id,batting_order:x.batting_order})).sort((a,b)=>a.id.localeCompare(b.id));
+assert.equal(must(await accounts.captain.client.rpc('boundary_publish_match_selection',{p_workspace:workspace,p_fixture:realFixture.id,p_expected:refreshed}),'Publish refreshed selection'),2);
+const shiftArgs={p_workspace:workspace,p_fixture:realFixture.id,p_minutes:60};
+assert.ok((await accounts.coach.client.rpc('boundary_shift_match_run_sheet',shiftArgs)).error,'Coach shifted operational run sheet');
+const oldStandard=must(await admin.from('run_sheet_items').select('id,time').eq('workspace_id',workspace).is('fixture_id',null).order('id'),'Standard schedule before shift');
+assert.ok(must(await admin.rpc('boundary_shift_match_run_sheet',shiftArgs),'Atomic time shift')>0);
+assert.deepEqual(must(await admin.from('run_sheet_items').select('id,time').eq('workspace_id',workspace).is('fixture_id',null).order('id'),'Unchanged standard'),oldStandard);
+const timedOverrides=()=>admin.from('run_sheet_items').select('id,time').eq('fixture_id',realFixture.id).order('id');
+const priorOverrides=must(await timedOverrides(),'Shifted overrides');assert.ok(priorOverrides.length>0);
+const late=must(await admin.from('run_sheet_items').insert({workspace_id:workspace,fixture_id:realFixture.id,time:'23:50',title:'Synthetic late step',visible_to:['player']}).select('id').single(),'Late step');
+const beforeRejected=must(await timedOverrides(),'Before rejected shift');
+assert.ok((await admin.rpc('boundary_shift_match_run_sheet',shiftArgs)).error,'Cross-midnight shift accepted');
+assert.deepEqual(must(await timedOverrides(),'Failed shift rolled back every row'),beforeRejected);
+must(await admin.from('run_sheet_items').delete().eq('id',late.id),'Delete synthetic late step');
+must(await admin.from('tournament_fixtures').delete().eq('id',realFixture.id),'Delete fixture');
+assert.equal(must(await selectionRows(admin),'Fixture deletion removes selection').length,0);
+assert.equal(must(await timedOverrides(),'Fixture deletion removes overrides').length,0);
+
 // Room permissions are tested using real Auth-issued JWTs and direct REST.
 const roomRead=client=>client.rpc('boundary_room_plans',{p_workspace:workspace});
 const plan={label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',hotel_room_number:'094',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',hotel_room_number:'812-A',capacity:1,occupants:[accounts.vice.id]}]};
