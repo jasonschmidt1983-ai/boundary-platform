@@ -41,7 +41,8 @@ const schema=[
  'docs/STAGING_TRAVEL_RETENTION.sql',
  'docs/STAGING_TRAVEL_SHARING.sql',
  'docs/STAGING_ADMIN_MFA.sql',
- 'docs/STAGING_TRIGGER_HARDENING.sql'
+ 'docs/STAGING_TRIGGER_HARDENING.sql',
+ 'docs/STAGING_ROOM_ALLOCATIONS.sql'
 ];
 for(const path of schema){console.log('Apply '+path);execFileSync('psql',[db,'-X','-v','ON_ERROR_STOP=1','-q','-f',path],{stdio:'inherit'});}
 // Explicit test grants for base tables; no grants to anon; RLS still controls rows.
@@ -125,15 +126,45 @@ assert.ok(audit.length>=3);assert.ok(!JSON.stringify(audit).includes('Synthetic 
 const auditDenied=await accounts.assigned.client.from('travel_audit_log').select('id').eq('itinerary_id',itinerary);
 assert.ok(auditDenied.error||auditDenied.data?.length===0);
 const tamper=await admin.from('travel_audit_log').delete().eq('itinerary_id',itinerary);assert.ok(tamper.error,'Browser admin must not delete audit');
+// Room permissions are tested using real Auth-issued JWTs and direct REST.
+const roomRead=client=>client.rpc('boundary_room_plans',{p_workspace:workspace});
+const plan={label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',capacity:1,occupants:[accounts.vice.id]}]};
+const saveRoom=(client,id,rev,p)=>client.rpc('boundary_save_room_plan',{p_workspace:workspace,p_stay:id,p_revision:rev,p_plan:p});
+const roomStay=must(await saveRoom(admin,null,null,plan),'Create room draft');
+assert.equal(must(await roomRead(accounts.assigned.client),'Draft hidden').stays.length,0);
+for(const role of ['manager','coach']){
+ const d=must(await roomRead(accounts[role].client),'Staff draft '+role);assert.equal(d.stays[0].rooms.length,2);assert.equal(d.editable,false);assert.equal(d.members.length,0);assert.equal(d.stays[0].rooms[0].occupants[0].user_id,null);
+}
+let roomState=must(await roomRead(admin),'Admin draft').stays[0];
+const invalid={...plan,rooms:[{...plan.rooms[0],capacity:1},plan.rooms[1]]};
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,invalid)).error,'Overcapacity allowed');
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,{...plan,rooms:[plan.rooms[0],{...plan.rooms[1],occupants:[accounts.assigned.id]}]})).error,'Duplicate allocation allowed');
+assert.ok((await saveRoom(admin,null,null,{...plan,label:'Overlapping stay'})).error,'Overlapping stay allowed');
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,{...plan,rooms:[{label:'Cross workspace',capacity:2,occupants:[accounts.other.id]}]})).error,'Cross-workspace allocation allowed');
+assert.equal(must(await roomRead(admin),'Rollback').stays[0].revision,roomState.revision);
+must(await saveRoom(admin,roomStay,roomState.revision,{...plan,published:true}),'Publish rooms');
+assert.ok((await saveRoom(admin,roomStay,roomState.revision,plan)).error,'Stale revision allowed');
+for(const role of ['assigned','captain','vice']){
+ const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));
+}
+for(const role of ['unassigned','other'])assert.equal(must(await roomRead(accounts[role].client),'No room '+role).stays.length,0);
+for(const role of ['coach','manager','captain','assigned','vice','unassigned','other'])assert.ok((await saveRoom(accounts[role].client,roomStay,2,plan)).error,'Unauthorised room edit '+role);
+assert.ok((await roomRead(anonymous)).error,'Anonymous room access');
+assert.ok((await accounts.manager.client.schema('boundary_private').from('room_stays').select('id')).error,'Private table exposed');
+assert.equal(must(await roomRead(admin),'Room audit').audit.length,2);
+
 // Revoke membership while the assigned player still holds a valid Auth-issued JWT.
 sql("delete from public.memberships where user_id='"+accounts.assigned.id+"' and workspace_id='"+workspace+"';");
 await visible(accounts.assigned.client,0,'Revoked player, same token');
+assert.equal(must(await roomRead(accounts.assigned.client),'Revoked room access').stays.length,0);
+assert.equal(must(await roomRead(accounts.captain.client),'Remaining roommate').stays[0].rooms[0].occupants.length,1);
 assert.equal(must(await admin.from('travel_itinerary_members').select('user_id').eq('itinerary_id',itinerary),'Revoked assignment').length,0);
 // Fresh password sign-in must require authenticator again.
 must(await admin.auth.signOut({scope:'local'}),'Sign out');
 must(await admin.auth.signInWithPassword({email:accounts.admin.email,password}),'Fresh password sign-in');
 assert.equal(must(await admin.auth.mfa.getAuthenticatorAssuranceLevel(),'Fresh assurance').currentLevel,'aal1');
 assert.equal(must(await selectItin(admin),'AAL1 read').length,0);
+assert.ok((await roomRead(admin)).error,'AAL1 room read allowed');
 await verify(admin,factor.id,factor.totp.secret);
 assert.equal(must(await selectItin(admin),'AAL2 restored').length,1);
-console.log('PASS: real local Auth password + TOTP, REST row policies, sharing, team editing, audit and membership revocation.');
+console.log('PASS: real local Auth password + TOTP, REST row policies, sharing, team editing, audit, room allocations and membership revocation.');
