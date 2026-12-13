@@ -15,6 +15,16 @@ jobs:
       - run: npm test
       - run: npm install
       - run: npm run build
+      - name: Package review-only SQL with checksum
+        run: |
+          mkdir -p release-review
+          node scripts/build-release-sql.mjs > release-review/boundary-release-review.sql
+          (cd release-review && sha256sum boundary-release-review.sql > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boundary-release-sql-review-only
+          path: release-review/
+          retention-days: 7
 
   audit-sql:
     runs-on: ubuntu-latest

@@ -35,18 +35,17 @@ const schema=[
  'supabase/migrations/20261130_link_squad_accounts.sql',
  'supabase/migrations/20261201_availability.sql',
  'supabase/migrations/20261211120000_announcement_reads.sql',
- 'docs/STAGING_MATCH_OPERATIONS.sql',
- 'docs/STAGING_ADMIN_PERMISSIONS.sql',
- 'docs/STAGING_TRAVEL_AUDIT.sql',
- 'docs/STAGING_TRAVEL_RETENTION.sql',
- 'docs/STAGING_TRAVEL_SHARING.sql',
- 'docs/STAGING_ADMIN_MFA.sql',
- 'docs/STAGING_TRIGGER_HARDENING.sql',
- 'docs/STAGING_COMPETITION_TRAVEL.sql',
- 'docs/STAGING_ROOM_ALLOCATIONS.sql',
- 'docs/STAGING_ATOMIC_MATCH_OPERATIONS.sql'
 ];
 for(const path of schema){console.log('Apply '+path);execFileSync('psql',[db,'-X','-v','ON_ERROR_STOP=1','-q','-f',path],{stdio:'inherit'});}
+const {buildReleaseSql}=await import('../../scripts/build-release-sql.mjs');
+const releaseSql=buildReleaseSql();
+// Rehearse a late failure after all ten migration components, using disposable local data only.
+const applyRelease=input=>execFileSync('psql',[db,'-X','-v','ON_ERROR_STOP=1','--single-transaction','-q','-f','-'],{input,stdio:['pipe','pipe','pipe']});
+assert.throws(()=>applyRelease(releaseSql+"\nselect 1/0;\n"),err=>String(err.stderr).includes('division by zero'),'Expected injected failure at end of migration');
+const rollbackCheck=execFileSync('psql',[db,'-X','-A','-t','-v','ON_ERROR_STOP=1','-c',"select (to_regclass('public.boundary_competitions') is null and to_regclass('boundary_private.room_stays') is null and not exists(select 1 from information_schema.columns where table_schema='public' and table_name='tournament_fixtures' and column_name='score_state') and not exists(select 1 from pg_policies where policyname='admin_mfa_required'));"],{encoding:'utf8'}).trim();
+assert.equal(rollbackCheck,'t','Failed migration left partial schema changes');
+applyRelease(releaseSql);
+console.log('PASS: ten-part release transaction rolled back after late failure, then applied successfully.');
 // Explicit test grants for base tables; no grants to anon; RLS still controls rows.
 // The hosted project's grants are not changed or assumed to match this harness.
 sql("grant select on public.workspaces,public.memberships,public.member_contacts to authenticated; grant select,insert,update,delete on public.match_selections,public.squad_members,public.tournament_fixtures,public.workspace_settings,public.run_sheet_items to authenticated; notify pgrst,'reload schema';");
