@@ -27,6 +27,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/boundary-ci"
           cd "$RUNNER_TEMP/boundary-ci"
           supabase init
+          # Only modify the generated, disposable local configuration.
+          python3 - <<'PY'
+          import pathlib, re, tomllib
+          p = pathlib.Path("supabase/config.toml")
+          s = p.read_text()
+          section = "[auth.mfa.totp]"
+          pattern = r"(?m)^\[auth\.mfa\.totp\]\s*\n(?:(?!^\[)[\s\S])*"
+          replacement = section + "\n" + "enroll_enabled = true\nverify_enabled = true\n\n"
+          if re.search(pattern, s):
+              s = re.sub(pattern, lambda _: replacement, s, count=1)
+          else:
+              s += "\n" + replacement
+          cfg = tomllib.loads(s)
+          assert cfg["auth"]["mfa"]["totp"]["enroll_enabled"] is True
+          assert cfg["auth"]["mfa"]["totp"]["verify_enabled"] is True
+          p.write_text(s)
+          PY
           supabase start
           supabase status -o env > "$RUNNER_TEMP/boundary-local.env"
           chmod 600 "$RUNNER_TEMP/boundary-local.env"

@@ -71,11 +71,14 @@ function code(secret,now=Date.now()){
  const i=digest.at(-1)&15;return String((digest.readUInt32BE(i)&0x7fffffff)%1000000).padStart(6,'0');
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const lastVerifiedWindow=new Map();
 async function verify(client,factor,secret){
  // Avoid crossing a TOTP window during the verification request.
- if(Date.now()%30000>26000)await delay(31000-Date.now()%30000);
+ if(lastVerifiedWindow.get(factor)===Math.floor(Date.now()/30000)||Date.now()%30000>26000)await delay(31000-Date.now()%30000);
  const challenge=must(await client.auth.mfa.challenge({factorId:factor}),'MFA challenge');
- must(await client.auth.mfa.verify({factorId:factor,challengeId:challenge.id,code:code(secret)}),'MFA verify');
+ const now=Date.now();
+ must(await client.auth.mfa.verify({factorId:factor,challengeId:challenge.id,code:code(secret,now)}),'MFA verify');
+ lastVerifiedWindow.set(factor,Math.floor(now/30000));
  assert.equal(must(await client.auth.mfa.getAuthenticatorAssuranceLevel(),'Assurance').currentLevel,'aal2');
 }
 const admin=accounts.admin.client;
@@ -84,6 +87,9 @@ let denied=await admin.rpc('boundary_save_itinerary',args);
 assert.ok(denied.error,'AAL1 admin must not create itinerary');
 const factor=must(await admin.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic local test'}),'MFA enrolment');
 await verify(admin,factor.id,factor.totp.secret);
+const otherAdmin=accounts.other.client;
+const otherFactor=must(await otherAdmin.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic cross-workspace test'}),'Other admin MFA enrolment');
+await verify(otherAdmin,otherFactor.id,otherFactor.totp.secret);
 const itinerary=must(await admin.rpc('boundary_save_itinerary',args),'AAL2 itinerary save');
 assert.match(itinerary,/^[0-9a-f-]{36}$/i);
 must(await admin.from('travel_itinerary_items').insert({workspace_id:workspace,itinerary_id:itinerary,title:'Synthetic flight',detail:'Synthetic accommodation'}),'Add travel step');
