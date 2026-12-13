@@ -42,6 +42,7 @@ const schema=[
  'docs/STAGING_TRAVEL_SHARING.sql',
  'docs/STAGING_ADMIN_MFA.sql',
  'docs/STAGING_TRIGGER_HARDENING.sql',
+ 'docs/STAGING_COMPETITION_TRAVEL.sql',
  'docs/STAGING_ROOM_ALLOCATIONS.sql',
  'docs/STAGING_ATOMIC_MATCH_OPERATIONS.sql'
 ];
@@ -92,7 +93,11 @@ await verify(admin,factor.id,factor.totp.secret);
 const otherAdmin=accounts.other.client;
 const otherFactor=must(await otherAdmin.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic cross-workspace test'}),'Other admin MFA enrolment');
 await verify(otherAdmin,otherFactor.id,otherFactor.totp.secret);
-const itinerary=must(await admin.rpc('boundary_save_itinerary',args),'AAL2 itinerary save');
+const competition=must(await admin.from('boundary_competitions').insert({workspace_id:workspace,title:'Synthetic NCIC',kind:'tournament'}).select('id').single(),'Create competition');
+const otherCompetition=must(await accounts.other.client.from('boundary_competitions').insert({workspace_id:other,title:'Synthetic other workspace competition',kind:'series'}).select('id').single(),'Other workspace competition');
+const itinerary=must(await admin.rpc('boundary_save_scoped_itinerary',{...args,p_competition:competition.id}),'AAL2 scoped itinerary save');
+assert.ok((await admin.rpc('boundary_save_scoped_itinerary',{...args,p_competition:otherCompetition.id})).error,'Cross-workspace travel link allowed');
+assert.equal(must(await admin.from('travel_itineraries').select('competition_id').eq('id',itinerary).single(),'Linked itinerary').competition_id,competition.id);
 assert.match(itinerary,/^[0-9a-f-]{36}$/i);
 must(await admin.from('travel_itinerary_items').insert({workspace_id:workspace,itinerary_id:itinerary,title:'Synthetic flight',detail:'Synthetic accommodation'}),'Add travel step');
 const squad=must(await admin.from('squad_members').insert({workspace_id:workspace,display_name:'Synthetic player'}).select('id').single(),'Roster');
@@ -164,9 +169,11 @@ assert.equal(must(await timedOverrides(),'Fixture deletion removes overrides').l
 
 // Room permissions are tested using real Auth-issued JWTs and direct REST.
 const roomRead=client=>client.rpc('boundary_room_plans',{p_workspace:workspace});
-const plan={label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',hotel_room_number:'094',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',hotel_room_number:'812-A',capacity:1,occupants:[accounts.vice.id]}]};
+const plan={competition_id:competition.id,label:'Synthetic stay',check_in:'2027-01-10',check_out:'2027-01-15',review_on:'2027-02-14',published:false,rooms:[{label:'Room 1',hotel_room_number:'094',capacity:3,occupants:[accounts.assigned.id,accounts.captain.id]},{label:'Room 2',hotel_room_number:'812-A',capacity:1,occupants:[accounts.vice.id]}]};
 const saveRoom=(client,id,rev,p)=>client.rpc('boundary_save_room_plan',{p_workspace:workspace,p_stay:id,p_revision:rev,p_plan:p});
+assert.ok((await saveRoom(admin,null,null,{...plan,competition_id:otherCompetition.id})).error,'Cross-workspace room link allowed');
 const roomStay=must(await saveRoom(admin,null,null,plan),'Create room draft');
+assert.equal(must(await roomRead(admin),'Linked room plan').stays[0].competition_id,competition.id);
 assert.equal(must(await roomRead(accounts.assigned.client),'Draft hidden').stays.length,0);
 for(const role of ['manager','coach']){
  const d=must(await roomRead(accounts[role].client),'Staff draft '+role);assert.equal(d.stays[0].rooms.length,2);assert.equal(d.editable,false);assert.equal(d.members.length,0);assert.equal(d.stays[0].rooms[0].occupants[0].user_id,null);assert.equal(d.room_numbers,role==='manager');if(role==='manager'){assert.equal(d.stays[0].rooms[0].hotel_room_number,'094');assert.equal(d.stays[0].rooms[1].hotel_room_number,'812-A');}else{assert.ok(d.stays[0].rooms.every(r=>!Object.hasOwn(r,'hotel_room_number')));}

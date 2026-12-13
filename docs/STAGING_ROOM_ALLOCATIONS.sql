@@ -3,6 +3,8 @@ begin;
 create table boundary_private.room_stays(
  id uuid primary key default gen_random_uuid(),
  workspace_id uuid not null references public.workspaces(id) on delete cascade,
+ competition_id uuid,
+ foreign key(workspace_id,competition_id) references public.boundary_competitions(workspace_id,id),
  label text not null check(char_length(btrim(label)) between 1 and 120),
  check_in date not null,check_out date not null,
  review_on date,
@@ -59,7 +61,7 @@ begin
  if admin_access and (select auth.jwt()->>'aal') is distinct from 'aal2' then raise exception 'Administrator verification required';end if;
  full_access:=r in ('admin','manager','coach');
  select coalesce(jsonb_agg(jsonb_build_object(
-  'id',s.id,'label',s.label,'check_in',s.check_in,'check_out',s.check_out,
+  'id',s.id,'label',s.label,'competition_id',s.competition_id,'check_in',s.check_in,'check_out',s.check_out,
   'published',s.published,
   'revision',case when admin_access then s.revision else null end,
   'review_on',case when admin_access then s.review_on else null end,
@@ -86,7 +88,7 @@ create function boundary_private.write_room_plan(p_workspace uuid,p_stay uuid,p_
 language plpgsql security definer set search_path='' as $$
 declare
  uid uuid:=auth.uid(); target uuid; old_revision int;
- in_date date; out_date date; review_date date; plan_label text; is_published boolean;
+ in_date date; out_date date; review_date date; plan_label text; is_published boolean; competition uuid;
  room jsonb; member jsonb; room_label text; hotel_number text; room_capacity int; room_id uuid;
  occupant uuid; chosen uuid[]:=array[]::uuid[]; labels text[]:=array[]::text[]; numbers text[]:=array[]::text[];
  idx int:=0; action_name text;
@@ -106,6 +108,8 @@ begin
   return p_stay;
  end if;
  if jsonb_typeof(p_plan) is distinct from 'object' or jsonb_typeof(p_plan->'rooms') is distinct from 'array' or jsonb_typeof(p_plan->'published') is distinct from 'boolean' then raise exception 'Invalid accommodation plan';end if;
+ competition:=nullif(p_plan->>'competition_id','')::uuid;
+ if competition is not null and not exists(select 1 from public.boundary_competitions c where c.workspace_id=p_workspace and c.id=competition) then raise exception 'Choose a tournament in this workspace';end if;
  plan_label:=btrim(p_plan->>'label');in_date:=(p_plan->>'check_in')::date;out_date:=(p_plan->>'check_out')::date;
  review_date:=nullif(p_plan->>'review_on','')::date;is_published:=(p_plan->>'published')::boolean;
  if plan_label is null or char_length(plan_label) not between 1 and 120 or in_date is null or out_date is null or out_date<=in_date or (review_date is not null and review_date<out_date) or jsonb_array_length(p_plan->'rooms')>100 or (is_published and jsonb_array_length(p_plan->'rooms')=0) then raise exception 'Invalid stay dates, label or rooms';end if;
@@ -131,12 +135,12 @@ begin
   end loop;
  end loop;
  if p_stay is null then
-  insert into boundary_private.room_stays(workspace_id,label,check_in,check_out,review_on,published)
-  values(p_workspace,plan_label,in_date,out_date,review_date,is_published) returning id into target;
+  insert into boundary_private.room_stays(workspace_id,competition_id,label,check_in,check_out,review_on,published)
+  values(p_workspace,competition,plan_label,in_date,out_date,review_date,is_published) returning id into target;
   action_name:='created';
  else
   target:=p_stay;
-  update boundary_private.room_stays set label=plan_label,check_in=in_date,check_out=out_date,review_on=review_date,published=is_published,revision=revision+1 where id=target and workspace_id=p_workspace;
+  update boundary_private.room_stays set competition_id=competition,label=plan_label,check_in=in_date,check_out=out_date,review_on=review_date,published=is_published,revision=revision+1 where id=target and workspace_id=p_workspace;
   delete from boundary_private.rooms where stay_id=target;
   action_name:='updated';
  end if;
