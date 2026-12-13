@@ -11,3 +11,6 @@ export const supabase = isSupabaseConfigured
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
     })
   : null;
+
+// Separate ephemeral Auth client: no saved session or privileged key.
+export function createSecuritySetupClient(){return isSupabaseConfigured?createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'boundary-security-setup-'+crypto.randomUUID()}}):null;}
