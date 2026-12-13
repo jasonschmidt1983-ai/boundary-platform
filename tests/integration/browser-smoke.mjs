@@ -32,7 +32,7 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     // Wait for the signed-in navigation button, then open the sidebar.
     if(width<600){const menu=page.getByRole('button',{name:'Open navigation'});await menu.waitFor({state:'visible',timeout:30000});await menu.click();}
     await page.getByRole('navigation',{name:'Main navigation'}).waitFor({state:'visible',timeout:30000});
-    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Tournament',exact:true}).click();
+    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Logistics',exact:true}).click();
     const panel=page.locator('.room-panel');
     await panel.waitFor({state:'visible',timeout:30000});
     if(role==='unassigned'){
@@ -62,6 +62,18 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     assert.equal(await panel.getByRole('button',{name:/Edit allocation/}).count(),0);
     assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage access'}).count(),0);
     assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('boundary-cache-')).some(k=>/hotel_room_number|812-A|Synthetic stay/.test(localStorage.getItem(k)||''))),false,'Room data persisted in fixture cache');
+    if(width<600)await page.getByRole('button',{name:'Open navigation'}).click();
+    const nav=page.getByRole('navigation',{name:'Main navigation'});
+    const names=await nav.getByRole('button').allTextContents();
+    assert.deepEqual(names.map(x=>x.trim()),['Overview','Matches','Squad','Training & events','Game day','Logistics','Announcements','Accessibility']);
+    await nav.getByRole('button',{name:'Game day',exact:true}).click();
+    await page.getByRole('heading',{name:'Game day',exact:true}).waitFor({timeout:10000});
+    const gameViews=page.getByRole('group',{name:'Game day view'});
+    await gameViews.getByRole('button',{name:'Full run sheet',exact:true}).click();
+    await page.getByRole('heading',{name:'Standard run sheet',exact:true}).waitFor({timeout:10000});
+    assert.equal(await page.getByRole('button',{name:'Add step',exact:true}).count(),0);
+    await gameViews.getByRole('button',{name:'Today',exact:true}).click();
+    assert.equal(await gameViews.getByRole('button',{name:'Today',exact:true}).getAttribute('aria-pressed'),'true');
     if(role==='assigned'){
      const {ACTIVITY_KEY}=await import('../../src/sessionPrivacy.js');
      await page.evaluate(k=>localStorage.setItem(k,String(Date.now()-16*60*1000)),ACTIVITY_KEY);

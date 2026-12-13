@@ -1,4 +1,16 @@
-export const NAV_ORDER=['overview','travel','calendar','squad','matches','run-sheet','gameday','updates','access','accessibility'];
+export const NAV_GROUPS=[
+ {label:'',ids:['overview']},
+ {label:'On the field',ids:['matches','squad','calendar','gameday']},
+ {label:'Off the field',ids:['travel','updates']},
+ {label:'Settings & support',ids:['accessibility','access']}
+];
+export const NAV_ORDER=NAV_GROUPS.flatMap(g=>g.ids);
+export function visibleNavigation(admin){return NAV_GROUPS.map(g=>({...g,ids:g.ids.filter(id=>id!=='access'||admin)}));}
+export function effectiveGameFixture(fixtures,selected,today){
+ const eligible=fixtures.filter(f=>f.status!=='cancelled');
+ if(selected==='standard')return null;
+ return eligible.find(f=>f.id===selected)||eligible.find(f=>f.fixture_date===today&&f.status!=='completed')||eligible.find(f=>f.status!=='completed'&&(!f.fixture_date||f.fixture_date>=today))||null;
+}
 export function syncLabel(state){
  return ({checking:'Checking',syncing:'Synchronising',connected:'Connected',offline:'Offline',error:'Sync failed'})[state]||'Checking';
 }
