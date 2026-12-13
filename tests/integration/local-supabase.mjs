@@ -148,20 +148,36 @@ assert.equal(must(await roomRead(admin),'Rollback').stays[0].revision,roomState.
 must(await saveRoom(admin,roomStay,roomState.revision,{...plan,published:true}),'Publish rooms');
 assert.ok((await saveRoom(admin,roomStay,roomState.revision,plan)).error,'Stale revision allowed');
 for(const role of ['assigned','captain','vice']){
- const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));assert.equal(d.room_numbers,false);assert.ok(!Object.hasOwn(d.stays[0].rooms[0],'hotel_room_number'),'Room number leaked to ordinary occupant');
+ const d=must(await roomRead(accounts[role].client),'Own room '+role);assert.equal(d.stays.length,1);assert.equal(d.stays[0].rooms.length,1);assert.equal(d.stays[0].rooms[0].label,role==='vice'?'Room 2':'Room 1');assert.equal(d.members.length,0);assert.equal(d.audit.length,0);assert.ok(d.stays[0].rooms[0].occupants.some(o=>o.is_self));assert.ok(d.stays[0].rooms[0].occupants.every(o=>o.user_id===null));assert.equal(d.room_numbers,false);assert.equal(d.stays[0].rooms[0].hotel_room_number,role==='vice'?'812-A':'094','Occupant must see own published number');assert.ok(!JSON.stringify(d).includes(role==='vice'?'094':'812-A'),'Another room number leaked');
 }
 for(const role of ['unassigned','other'])assert.equal(must(await roomRead(accounts[role].client),'No room '+role).stays.length,0);
+const coachPublished=must(await roomRead(accounts.coach.client),'Coach without assignment');assert.ok(coachPublished.stays[0].rooms.every(r=>!Object.hasOwn(r,'hotel_room_number')));
 for(const role of ['coach','manager','captain','assigned','vice','unassigned','other'])assert.ok((await saveRoom(accounts[role].client,roomStay,2,plan)).error,'Unauthorised room edit '+role);
 assert.ok((await roomRead(anonymous)).error,'Anonymous room access');
 assert.ok((await accounts.manager.client.schema('boundary_private').from('room_stays').select('id')).error,'Private table exposed');
 const roomHistory=must(await roomRead(admin),'Room audit').audit;assert.equal(roomHistory.length,2);assert.ok(roomHistory.every(a=>!Object.hasOwn(a,'hotel_room_number')));
 const managerRooms=must(await roomRead(accounts.manager.client),'Manager published room numbers');assert.equal(managerRooms.stays[0].rooms[0].hotel_room_number,'094');assert.equal(managerRooms.stays[0].rooms[1].hotel_room_number,'812-A');
+ // Publish a move and coach assignment, ensuring no other room numbers are returned.
+ const revisionBeforeMove=must(await roomRead(admin),'Read revision before move').stays[0].revision;
+ const moved={...plan,published:true,rooms:[{...plan.rooms[0],occupants:[accounts.captain.id]},{...plan.rooms[1],capacity:3,occupants:[accounts.vice.id,accounts.assigned.id,accounts.coach.id]}]};
+ must(await saveRoom(admin,roomStay,revisionBeforeMove,moved),'Move assigned player and assign coach');
+ const movedPlayer=must(await roomRead(accounts.assigned.client),'Moved player');
+ assert.equal(movedPlayer.stays[0].rooms.length,1);assert.equal(movedPlayer.stays[0].rooms[0].hotel_room_number,'812-A');assert.ok(!JSON.stringify(movedPlayer).includes('094'),'Former room number remained visible');
+ const assignedCoach=must(await roomRead(accounts.coach.client),'Coach own number only');assert.equal(assignedCoach.stays[0].rooms.length,2);assert.ok(!Object.hasOwn(assignedCoach.stays[0].rooms[0],'hotel_room_number'));assert.equal(assignedCoach.stays[0].rooms[1].hotel_room_number,'812-A');
+ const currentRev=must(await roomRead(admin),'Current revision').stays[0].revision;
+ must(await saveRoom(admin,roomStay,currentRev,{...moved,published:false}),'Withdraw room publication');
+ assert.equal(must(await roomRead(accounts.assigned.client),'Unpublished moved player').stays.length,0);
+ assert.ok(must(await roomRead(accounts.coach.client),'Unpublished assigned coach').stays[0].rooms.every(r=>!Object.hasOwn(r,'hotel_room_number')));
+ const unpublishedRev=must(await roomRead(admin),'Unpublished revision').stays[0].revision;
+ must(await saveRoom(admin,roomStay,unpublishedRev,{...moved,published:true}),'Republish moved plan');
+
 
 // Revoke membership while the assigned player still holds a valid Auth-issued JWT.
 sql("delete from public.memberships where user_id='"+accounts.assigned.id+"' and workspace_id='"+workspace+"';");
 await visible(accounts.assigned.client,0,'Revoked player, same token');
 assert.equal(must(await roomRead(accounts.assigned.client),'Revoked room access').stays.length,0);
-assert.equal(must(await roomRead(accounts.captain.client),'Remaining roommate').stays[0].rooms[0].occupants.length,1);
+assert.equal(must(await roomRead(accounts.captain.client),'Remaining captain').stays[0].rooms[0].occupants.length,1);
+assert.equal(must(await roomRead(accounts.vice.client),'Remaining roommates').stays[0].rooms[0].occupants.length,2);
 assert.equal(must(await admin.from('travel_itinerary_members').select('user_id').eq('itinerary_id',itinerary),'Revoked assignment').length,0);
 // Fresh password sign-in must require authenticator again.
 must(await admin.auth.signOut({scope:'local'}),'Sign out');

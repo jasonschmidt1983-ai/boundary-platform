@@ -71,7 +71,7 @@ begin
       'is_self',o.user_id=uid
     ) order by m.display_name,o.user_id),'[]'::jsonb)
      from boundary_private.room_occupants o join public.memberships m on m.user_id=o.user_id and m.workspace_id=o.workspace_id where o.room_id=rm.id)
-   ) || case when r in ('admin','manager') then jsonb_build_object('hotel_room_number',rm.hotel_room_number) else '{}'::jsonb end order by rm.sort_order,rm.id),'[]'::jsonb)
+   ) || case when r in ('admin','manager') or (s.published and exists(select 1 from boundary_private.room_occupants mine_number where mine_number.room_id=rm.id and mine_number.user_id=uid)) then jsonb_build_object('hotel_room_number',rm.hotel_room_number) else '{}'::jsonb end order by rm.sort_order,rm.id),'[]'::jsonb)
    from boundary_private.rooms rm where rm.stay_id=s.id and
     (full_access or exists(select 1 from boundary_private.room_occupants mine where mine.room_id=rm.id and mine.user_id=uid)))
  ) order by s.check_in,s.label,s.id),'[]'::jsonb) into result
