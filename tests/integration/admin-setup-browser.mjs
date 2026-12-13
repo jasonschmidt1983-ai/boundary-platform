@@ -97,7 +97,14 @@ try{
      await panel.getByRole('button',{name:'Continue securely'}).click();
      await panel.getByRole('button',{name:'Set up primary authenticator'}).click();
      const primary=await panel.getByLabel('Manual setup key').inputValue();assert.ok(primary.length>10);
-     await clickCode(panel,primary);
+     // Simulate mobile browser eviction: the in-memory session and key are gone.
+     await page.reload();
+     const resumed=page.getByRole('region',{name:'Account security',exact:true});
+     await resumed.getByLabel('Confirm your Boundary password').fill(password);
+     await resumed.getByRole('button',{name:'Continue securely'}).click();
+     await resumed.getByRole('button',{name:/Continue Boundary primary/}).click();
+     assert.equal(await resumed.getByLabel('Manual setup key').count(),0,'Seed must not persist');
+     await clickCode(resumed,primary);
      await panel.getByRole('heading',{name:'Verified authenticators: 1 of 2'}).waitFor();
      await panel.getByRole('button',{name:'Set up backup authenticator'}).click();
      const backup=await panel.getByLabel('Manual setup key').inputValue();assert.ok(backup!==primary);

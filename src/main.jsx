@@ -25,6 +25,7 @@ applyPrefs(loadPrefs());
 
 const WORKSPACE_ID = 'a0402700-0000-4000-8000-000000000001';
 import AdminSecurity from './AdminSecurity.jsx';
+import {resumeSetup,forgetSetup} from './securityResume.js';
 import {releaseHistory,latestMajor,hasSeenRelease,markReleaseSeen,releaseKey} from './releaseNotes.js';
 import {ReleaseSummary,ReleaseHistory} from './WhatsNew.jsx';
 import AdministratorOnboarding from './AdministratorOnboarding.jsx';
@@ -124,6 +125,7 @@ function App(){
   function ackLaterClose(){if(ackItem)setAckLater(l=>[...l,ackItem.id]);setModal('');setAckItem(null);}
   function closeWelcome(){try{localStorage.setItem('boundary-welcomed-'+session.user.id,String(Date.now()));}catch{/* storage unavailable */}setModal('');}
   const role=profile?.role||'player';roleRef.current=profile?.role||null;
+  useEffect(()=>{if(role==='admin'&&session?.user?.id&&resumeSetup(WORKSPACE_ID,session.user.id))setPage('access');},[role,session?.user?.id]);
   const releaseSeenHere=useRef(new Set());
   const stateReleaseCode=CLUB?.code||'';
   const history=releaseHistory(stateReleaseCode,role),newRelease=latestMajor(stateReleaseCode,role);
@@ -206,7 +208,7 @@ function App(){
       const uid=next?.user?.id||null;
       if(syncUser.current!==uid){syncUser.current=uid;++syncSequence.current;++privateSequence.current;roleRef.current=null;setProfile(null);setFixtures([]);clearRestrictedState();setSyncState('checking');setLastSync(null);setMfaStatus('checking');setPage('overview');setGreeting(null);setPassword('');setNewPassword('');setOtpCode('');setRecovery(event==='PASSWORD_RECOVERY');}
       if(event==='PASSWORD_RECOVERY')setRecovery(true);
-      setSession(next);setAuthLoading(false);
+      setSession(old=>old?.access_token===next?.access_token?old:next);setAuthLoading(false);
     }
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,next)=>{observed=true;accept(event,next);});
     supabase.auth.getSession().then(({data,error})=>{if(alive&&!observed){if(error)setAuthError('Unable to verify your sign-in.');accept('INITIAL_SESSION',data?.session||null);}}).catch(()=>{if(alive&&!observed){setAuthError('Unable to verify your sign-in.');setAuthLoading(false);}});
