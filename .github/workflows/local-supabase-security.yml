@@ -1,0 +1,44 @@
+name: Local Supabase security integration
+on:
+  push:
+    branches: ['feature/playhq-integration']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth-rest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Install app dependencies
+        run: npm install --no-audit --no-fund
+      - name: Start isolated local Auth and REST stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
+          mkdir -p "$RUNNER_TEMP/boundary-ci"
+          cd "$RUNNER_TEMP/boundary-ci"
+          supabase init
+          supabase start
+          supabase status -o env > "$RUNNER_TEMP/boundary-local.env"
+          chmod 600 "$RUNNER_TEMP/boundary-local.env"
+      - name: Verify real sign-ins, TOTP and direct REST access
+        run: node tests/integration/local-supabase.mjs "$RUNNER_TEMP/boundary-local.env"
+      - name: Stop and remove disposable stack
+        if: always()
+        shell: bash
+        run: |
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
+          if [ -d "$RUNNER_TEMP/boundary-ci/supabase" ]; then
+            cd "$RUNNER_TEMP/boundary-ci"
+            supabase stop --no-backup || true
+          fi
+          rm -f "$RUNNER_TEMP/boundary-local.env"
