@@ -9,3 +9,6 @@ Live Supabase security advisor: six INFO tables with RLS/no policy (likely servi
 Release blockers: isolated Supabase staging with synthetic accounts; verify schema drift and ordered drafts, direct REST access with real JWTs, admin MFA enrolment and recovery, revocation while signed in, legacy offline cleanup, iOS VoiceOver and Android TalkBack, cross-tab idle lock, generic lock-screen alerts, deployment/rollback plan. Staging branch may incur cost; no paid resource created. Review general campaign text and keep detailed logistics in restricted itineraries. No independent penetration testing completed.
 
 Do not merge or apply production migration until explicit release approval after all blockers are resolved.
+
+## Updated preflight
+13 Dec: production remains on the old schema, one administrator and zero verified TOTP factors. Current feature CI 49057020042 and 49057020058 passed all automated checks including browser smoke tests. The local-only administrator setup page and second-factor recovery test are now staged. See PRODUCTION_RELEASE_RUNBOOK.md for ordered release and backup. Do not merge until backup, live enrolment/recovery, production compatibility and real-device checks are confirmed.

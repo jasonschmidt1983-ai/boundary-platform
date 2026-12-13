@@ -234,4 +234,15 @@ assert.equal(must(await selectItin(admin),'AAL1 read').length,0);
 assert.ok((await roomRead(admin)).error,'AAL1 room read allowed');
 await verify(admin,factor.id,factor.totp.secret);
 assert.equal(must(await selectItin(admin),'AAL2 restored').length,1);
+// Recover using a distinct second factor, not an insecure MFA bypass.
+const backup=must(await admin.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic backup authenticator'}),'Backup factor enrolment');
+await verify(admin,backup.id,backup.totp.secret);
+assert.equal(must(await admin.auth.mfa.listFactors(),'Two factors').totp.length,2);
+must(await admin.auth.signOut({scope:'local'}),'Sign out before recovery');
+must(await admin.auth.signInWithPassword({email:accounts.admin.email,password}),'Recovery password sign-in');
+assert.equal(must(await admin.auth.mfa.getAuthenticatorAssuranceLevel(),'Recovery AAL1').currentLevel,'aal1');
+assert.equal(must(await selectItin(admin),'Recovery cannot bypass verification').length,0);
+await verify(admin,backup.id,backup.totp.secret);
+assert.equal(must(await selectItin(admin),'Recovery factor restores authorised access').length,1);
+console.log('PASS: backup TOTP factor recovery from fresh sign-in.');
 console.log('PASS: real local Auth password + TOTP, REST row policies, sharing, team editing, audit, room allocations and membership revocation.');
