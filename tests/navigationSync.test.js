@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {NAV_ORDER,syncLabel,optionalCompetitionMissing,venueMapUrl,scheduleChanged} from '../src/navigationSync.js';
+test('planning then match-day sequence, no duplicate navigation',()=>{assert.deepEqual(NAV_ORDER.slice(0,7),['overview','travel','calendar','squad','matches','run-sheet','gameday']);assert.equal(new Set(NAV_ORDER).size,10);});
+test('sync status is text, with explicit unknown and offline states',()=>{assert.equal(syncLabel('offline'),'Offline');assert.equal(syncLabel('error'),'Sync failed');assert.equal(syncLabel('unexpected'),'Checking');});
+test('only missing optional table is tolerated',()=>{assert.equal(optionalCompetitionMissing({code:'PGRST205'}),true);assert.equal(optionalCompetitionMissing({code:'42501'}),false);assert.equal(optionalCompetitionMissing(null),false);});
+test('venue search safely encodes names and uses optional competition location',()=>{const u=new URL(venueMapUrl('Mount Clear & Oval','Ballarat, Victoria'));assert.equal(u.origin,'https://www.google.com');assert.equal(u.searchParams.get('query'),'Mount Clear & Oval, Ballarat, Victoria, Australia');assert.equal(u.searchParams.get('api'),'1');assert.equal(venueMapUrl('Venue TBC'),'');assert.equal(venueMapUrl(''),'');assert.ok(!venueMapUrl('Albury Oval').includes('Ballarat'));});
+test('fixture schedule changes compare normalised time and text',()=>{const f={fixture_date:'2027-01-11',start_time:'09:30:00',venue:'Oval'};assert.equal(scheduleChanged(f,{...f,start_time:'09:30',venue:' Oval '}),false);assert.equal(scheduleChanged(f,{...f,start_time:'11:30'}),true);assert.equal(scheduleChanged(f,{...f,venue:'Other'}),true);assert.equal(scheduleChanged(null,f),false);});
