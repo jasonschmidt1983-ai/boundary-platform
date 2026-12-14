@@ -440,13 +440,15 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .itin-time{overflow-wrap:anywhere}
 @media(max-width:680px){.attendee-grid{grid-template-columns:1fr}.attendee-toolbar>span{margin-left:0}.attendee-option{min-height:48px}}
 
-/* Sidebar motion: gold bar glides to the current page, rows fade, icons nudge. The global reduce-motion rules (setting and device) turn these off. */
+/* Sidebar motion (administrators only, .nav-motion on the shell): gold bar glides to the current page, rows fade, icons nudge.
+   Other roles keep the existing per-row gold bar. The global reduce-motion rules (setting and device) turn these off. */
 .sidebar nav{position:relative}
-.nav-mark{position:absolute;left:0;top:0;width:3px;border-radius:0 3px 3px 0;background:#ffc72c;pointer-events:none;z-index:1;transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
-.nav-has-mark .nav-group .nav-link.active{box-shadow:none}
-.nav-link{transition:background-color .2s ease,color .2s ease}
-.nav-link svg{transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease}
-.nav-link:hover svg{transform:translateX(2px)}
-html.a11y-reduce-motion .nav-link:hover svg{transform:none}
-@media(prefers-reduced-motion:reduce){.nav-link:hover svg{transform:none}}
-@media(forced-colors:active){.nav-mark{display:none}.nav-has-mark .nav-group .nav-link.active{box-shadow:inset 3px 0 CanvasText}}
+.nav-mark{display:none}
+.nav-motion .nav-mark{display:block;position:absolute;left:0;top:0;width:3px;border-radius:0 3px 3px 0;background:#ffc72c;pointer-events:none;z-index:1;transition:transform .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.nav-motion .nav-has-mark .nav-group .nav-link.active{box-shadow:none}
+.nav-motion .nav-link{transition:background-color .2s ease,color .2s ease}
+.nav-motion .nav-link svg{transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease}
+.nav-motion .nav-link:hover svg{transform:translateX(2px)}
+html.a11y-reduce-motion .nav-motion .nav-link:hover svg{transform:none}
+@media(prefers-reduced-motion:reduce){.nav-motion .nav-link:hover svg{transform:none}}
+@media(forced-colors:active){.nav-motion .nav-mark{display:none}.nav-motion .nav-has-mark .nav-group .nav-link.active{box-shadow:inset 3px 0 CanvasText}}
