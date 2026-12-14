@@ -7,6 +7,7 @@
 // function (service role) can read. No personal details are ever put in an alert.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import {roomRecipients} from "./roomRecipients.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -138,6 +139,17 @@ Deno.serve(async (req) => {
       const { data: a } = await admin.from("announcements").select("title, body").eq("id", body.announcement_id).eq("workspace_id", workspaceId).maybeSingle();
       if (!a) return json({ error: "Announcement not found." }, 404);
       title = a.title; message = String(a.body || "").slice(0, 160); record = false;
+    } else if (kind === "accommodation") {
+      if (membership.role !== "admin") return json({error:"Only administrators can notify room occupants."},403);
+      const {data:aal,error:ae}=await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+      if(ae||aal?.currentLevel!=="aal2"||aal?.nextLevel!=="aal2")return json({error:"Administrator verification required."},403);
+      const anonKey=Deno.env.get("SUPABASE_ANON_KEY");if(!anonKey)return json({error:"Room access unavailable."},503);
+      const caller=createClient(Deno.env.get("SUPABASE_URL")!,anonKey,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
+      const {data:plans,error:pe}=await caller.rpc("boundary_room_plans",{p_workspace:workspaceId});
+      if(pe)return json({error:"Room access could not be verified."},403);
+      travelRecipients=roomRecipients(plans,body.stay_id);
+      if(travelRecipients===null)return json({error:"Published accommodation stay not available."},404);
+      title="Boundary";message="Open Boundary to view your latest update.";record=false;
     } else if (kind === "travel") {
       if (membership.role !== "admin") return json({ error: "Only administrators can notify travellers." }, 403);
       const { data: aal, error: ae } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));

@@ -404,3 +404,15 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .topbar .breadcrumb{align-items:center;flex-wrap:nowrap}
 .topbar-mark{flex:0 0 28px;margin:0;object-position:center;align-self:center}
 @media(max-width:900px){.topbar-mark{display:block}.topbar .breadcrumb strong{min-width:0;overflow-wrap:anywhere}}
+
+/* Compact ACT score card on phones; preserve existing layout and markup elsewhere. */
+@media(max-width:600px){
+.boundary-score .score-pair{display:block;background:#002855;color:#fff;border-radius:12px;overflow:hidden}
+.boundary-score .score-side{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;padding:12px 16px;border:0;border-left:6px solid transparent;border-radius:0}
+.boundary-score .score-side:first-child{border-left-color:#FFC72C}
+.boundary-score .score-side+.score-side{border-top:1px solid #ffffff40}
+.boundary-score .score-side h3{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;margin:0;font-size:1.05rem;font-weight:750;color:#fff}
+.boundary-score .score-side .score-number{margin:0 0 0 auto;font-size:2.25rem;line-height:1.1;color:#FFC72C;max-width:100%;overflow-wrap:anywhere}
+.boundary-score .score-side p:not(.score-number){order:3;flex-basis:100%;margin:2px 0 0;font-size:.85rem;color:#d3dfeb}
+.boundary-score .score-outcome{margin:12px 0}
+}
