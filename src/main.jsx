@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, House, Briefcase, Sparkles, CalendarDays, Clock, ChevronLeft, ChevronRight, ClipboardList, Clock3, MapPin, Megaphone, Menu, Plane, ShieldCheck, Users, Plus, Bell, LogOut, Eye, Trophy, X, Save, ArrowRight, CircleUserRound, LockKeyhole, RefreshCw, Timer, Check } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
@@ -36,7 +36,10 @@ const navItems = [
   ['overview','Overview',House],['travel','Logistics',Briefcase],['calendar','Training & events',CalendarDays],['squad','Squad',Users],['matches','Matches',Activity],['gameday','Game day',Timer],['updates','Announcements',Megaphone],['access','Manage access',ShieldCheck],['accessibility','Accessibility',AccessIcon],['whats-new',"What's new",Sparkles]
 ].sort((a,b)=>NAV_ORDER.indexOf(a[0])-NAV_ORDER.indexOf(b[0]));
 function GroupedNavigation({page,admin,onNavigate,label='Main navigation'}){
- return <nav aria-label={label}>{visibleNavigation(admin).map(group=><div className="nav-group" key={group.label||'overview'} role={group.label?'group':undefined} aria-label={group.label||undefined}>{group.label&&<p className="nav-group-label" aria-hidden="true">{group.label}</p>}{group.ids.map(id=>{const [,name,Icon]=navItems.find(x=>x[0]===id);const active=page===id||(id==='matches'&&page==='match');return <button key={id} type="button" className={'nav-link '+(active?'active':'')} aria-current={active?'page':undefined} onClick={()=>onNavigate(id)}><Icon size={19} aria-hidden="true"/><span>{name}</span></button>;})}</div>)}</nav>;
+ // The gold bar glides to the current page. Decorative only: aria-current still marks the page.
+ const navRef=useRef(null);const [mark,setMark]=useState(null);
+ useLayoutEffect(()=>{const nav=navRef.current;if(!nav)return;const measure=()=>{const el=nav.querySelector('[aria-current=page]');if(!el){setMark(null);return;}setMark({y:el.getBoundingClientRect().top-nav.getBoundingClientRect().top,h:el.offsetHeight});};measure();if(typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(measure);ro.observe(nav);return()=>ro.disconnect();},[page,admin]);
+ return <nav aria-label={label} ref={navRef} className={mark?'nav-has-mark':undefined}><span className="nav-mark" aria-hidden="true" style={mark?{transform:`translateY(${mark.y}px)`,height:mark.h,opacity:1}:{opacity:0}}/>{visibleNavigation(admin).map(group=><div className="nav-group" key={group.label||'overview'} role={group.label?'group':undefined} aria-label={group.label||undefined}>{group.label&&<p className="nav-group-label" aria-hidden="true">{group.label}</p>}{group.ids.map(id=>{const [,name,Icon]=navItems.find(x=>x[0]===id);const active=page===id||(id==='matches'&&page==='match');return <button key={id} type="button" className={'nav-link '+(active?'active':'')} aria-current={active?'page':undefined} onClick={()=>onNavigate(id)}><Icon size={19} aria-hidden="true"/><span>{name}</span></button>;})}</div>)}</nav>;
 }
 function GameDayViews({view,onChange}){
  return <div className="game-view-switch" role="group" aria-label="Game day view"><button type="button" className="secondary-button" aria-pressed={view==='today'} onClick={()=>onChange('today')}>Today</button><button type="button" className="secondary-button" aria-pressed={view==='plan'} onClick={()=>onChange('plan')}>Full run sheet</button></div>;
