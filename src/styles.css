@@ -416,3 +416,26 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 .boundary-score .score-side p:not(.score-number){order:3;flex-basis:100%;margin:2px 0 0;font-size:.85rem;color:#d3dfeb}
 .boundary-score .score-outcome{margin:12px 0}
 }
+
+/* Full-width accessible attendee list; role is secondary, never an inline wrap. */
+.attendee-field{border:1px solid currentColor;border-radius:12px;min-width:0;padding:12px;display:grid;gap:12px}
+.attendee-field legend,.activity-editor-card legend{font-weight:700;padding:0 .35rem}
+.attendee-picker{display:grid;gap:12px;min-width:0}
+.attendee-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.attendee-toolbar>span{margin-left:auto}
+.attendee-all,.attendee-option{display:flex;align-items:center;gap:12px;min-height:48px;min-width:0;cursor:pointer}
+.attendee-all input,.attendee-option input{width:24px;height:24px;flex:0 0 24px;accent-color:#0b4c7d}
+.attendee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.attendee-option{border:1px solid currentColor;border-radius:9px;padding:10px}
+.attendee-option>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.attendee-option strong{font-size:1rem;font-weight:650}
+.attendee-option small{font-size:.85rem;line-height:1.3}
+.attendee-option:has(input:checked){outline:2px solid currentColor;outline-offset:-2px}
+.attendee-option:focus-within,.attendee-all:focus-within{outline:3px solid currentColor;outline-offset:2px}
+.after-hours-editor{display:grid;gap:12px;min-width:0}
+.after-hours-editor h3{margin:0}
+.activity-editor-card{display:grid;gap:12px;border:1px solid currentColor;border-radius:12px;min-width:0;margin:0;padding:12px}
+.activity-editor-card .field{min-width:0}
+.activity-editor-card input,.activity-editor-card select{max-width:100%;min-width:0}
+.itin-time{overflow-wrap:anywhere}
+@media(max-width:680px){.attendee-grid{grid-template-columns:1fr}.attendee-toolbar>span{margin-left:0}.attendee-option{min-height:48px}}
