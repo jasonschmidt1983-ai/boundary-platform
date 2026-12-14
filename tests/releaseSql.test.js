@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buildReleaseSql,RELEASE_SQL} from '../scripts/build-release-sql.mjs';
+test('release bundle is deterministic and contains all reviewed stages in order',()=>{const a=buildReleaseSql();assert.equal(a,buildReleaseSql());assert.equal(RELEASE_SQL.length,10);let pos=-1;for(const name of RELEASE_SQL){const next=a.indexOf('-- Source: '+name+' SHA256 ');assert.ok(next>pos);pos=next;}assert.ok(!/^\s*(begin|commit|rollback);\s*$/im.test(a));});
+test('reject malformed wrappers and nontransactional statements',()=>{for(const sql of ['begin;\nselect 1;','select 1;\ncommit;','begin;\ncommit;\nbegin;\ncommit;','create index concurrently x on y(z);','vacuum;'])assert.throws(()=>buildReleaseSql(()=>sql));});

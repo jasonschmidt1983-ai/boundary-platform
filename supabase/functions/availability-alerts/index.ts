@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const APP_URL = "https://jasonschmidt1983-ai.github.io/boundary-platform/";
-const MANAGERS = ["admin", "manager"];
+const MANAGERS = ["admin"];
 const TZ = "Australia/Sydney"; // Canberra time
 
 // deno-lint-ignore no-explicit-any

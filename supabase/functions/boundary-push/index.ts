@@ -17,8 +17,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const APP_URL = "https://jasonschmidt1983-ai.github.io/boundary-platform/";
-const MANAGERS = ["admin", "manager"];
-const SELECTORS = ["admin", "manager", "coach", "captain", "vice_captain"];
+const MANAGERS = ["admin"];
+const SELECTORS = ["admin", "coach", "captain"];
 
 function fmtDate(d: string | null) {
   if (!d) return "Date to be confirmed";
@@ -46,6 +46,12 @@ Deno.serve(async (req) => {
     const { data: membership } = await admin.from("memberships").select("role, display_name")
       .eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
     if (!membership) return json({ error: "You are not a member of this team." }, 403);
+
+    // Must be enabled together with the staging RLS and frontend MFA flag.
+    if (membership.role === "admin" && Deno.env.get("BOUNDARY_REQUIRE_ADMIN_MFA") === "true") {
+      const { data: assurance, error: assuranceError } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+      if (assuranceError || assurance?.currentLevel !== "aal2" || assurance?.nextLevel !== "aal2") return json({ error: "Administrator verification required." }, 403);
+    }
 
     // Load or create the signing keys.
     let { data: cfg } = await admin.from("push_config").select("vapid_public, vapid_private").eq("id", 1).maybeSingle();
@@ -86,8 +92,8 @@ Deno.serve(async (req) => {
         vice_captain: "Vice-captain", support: "Support", manager: "Manager", admin: "Administrator",
       };
       const payload = JSON.stringify({
-        title: "New Boundary member",
-        body: `${name} has signed in for the first time (${roleLabel[membership.role] || "Team member"}).`,
+        title: "Boundary",
+        body: "Open Boundary to view your latest update.",
         url: APP_URL,
       });
       webpush.setVapidDetails(APP_URL, cfg.vapid_public, cfg.vapid_private); // sign the alert, or Apple/Google reject it
@@ -114,8 +120,9 @@ Deno.serve(async (req) => {
 
     const kind = String(body.kind || "");
     let title = "", message = "", url = APP_URL, record = true;
+    let travelRecipients: Set<string> | null = null;
     if (kind === "fixture") {
-      if (!MANAGERS.includes(membership.role)) return json({ error: "Only managers can announce matches." }, 403);
+      if (!MANAGERS.includes(membership.role)) return json({ error: "Only administrators can announce matches." }, 403);
       const { data: f } = await admin.from("tournament_fixtures").select("*").eq("id", body.fixture_id).eq("workspace_id", workspaceId).maybeSingle();
       if (!f) return json({ error: "Match not found." }, 404);
       title = `New match: ${f.match_label}`;
@@ -127,10 +134,22 @@ Deno.serve(async (req) => {
       title = `Team published: ${f.match_label}`;
       message = `The team for ${fmtDate(f.fixture_date)} is now in Boundary. Open the match to see the selection.`;
     } else if (kind === "announcement") {
-      if (!MANAGERS.includes(membership.role)) return json({ error: "Only managers can send announcements." }, 403);
+      if (!MANAGERS.includes(membership.role)) return json({ error: "Only administrators can send announcements." }, 403);
       const { data: a } = await admin.from("announcements").select("title, body").eq("id", body.announcement_id).eq("workspace_id", workspaceId).maybeSingle();
       if (!a) return json({ error: "Announcement not found." }, 404);
       title = a.title; message = String(a.body || "").slice(0, 160); record = false;
+    } else if (kind === "travel") {
+      if (membership.role !== "admin") return json({ error: "Only administrators can notify travellers." }, 403);
+      const { data: aal, error: ae } = await admin.auth.mfa.getAuthenticatorAssuranceLevel(authHeader.slice(7));
+      if (ae || aal?.currentLevel !== "aal2" || aal?.nextLevel !== "aal2") return json({ error: "Administrator verification required." }, 403);
+      const {data:it,error:ie}=await admin.from("travel_itineraries").select("id,whole_team").eq("id",body.itinerary_id).eq("workspace_id",workspaceId).maybeSingle();
+      if(ie||!it)return json({error:"Itinerary not available."},404);
+      if(!it.whole_team){
+        const {data:assigned,error:se}=await admin.from("travel_itinerary_members").select("user_id").eq("itinerary_id",it.id).eq("workspace_id",workspaceId);
+        if(se)return json({error:"Sharing could not be checked."},500);
+        travelRecipients=new Set((assigned||[]).map(x=>x.user_id));
+      }
+      title="Boundary";message="A private travel update is available. Open Boundary to view it.";record=false;
     } else return json({ error: "Unknown alert type." }, 400);
 
     if (record) {
@@ -144,8 +163,8 @@ Deno.serve(async (req) => {
     const { data: memberRows } = await admin.from("memberships").select("user_id").eq("workspace_id", workspaceId);
     const current = new Set((memberRows || []).map((r) => r.user_id));
     const { data: allSubs } = await admin.from("push_subscriptions").select("id, user_id, endpoint, p256dh, auth").eq("workspace_id", workspaceId);
-    const subs = (allSubs || []).filter((s) => current.has(s.user_id));
-    const payload = JSON.stringify({ title, body: message, url });
+    const subs = (allSubs || []).filter((s) => current.has(s.user_id) && (travelRecipients===null || travelRecipients.has(s.user_id)));
+    const payload = JSON.stringify({ title: "Boundary", body: "Open Boundary to view your latest update.", url: APP_URL });
     let sent = 0;
     const dead: string[] = [];
     await Promise.all((subs || []).map(async (s) => {

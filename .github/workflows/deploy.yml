@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +24,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Activate only in the approved production release with DB + Edge MFA enforcement.
+          VITE_REQUIRE_ADMIN_MFA: ${{ vars.VITE_REQUIRE_ADMIN_MFA || 'false' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

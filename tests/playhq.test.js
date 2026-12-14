@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HEADER,parseFixtures,classify,fixturePayload,resultNotes,matchUrl} from '../src/playhq.js';
+const parse=(...rows)=>parseFixtures([HEADER,...rows].join('\n'));
+const fixture='2027-01-11\t09:30\tACT\tVIC\tSample ground\tscheduled\t\t';
+test('ACT filtering and venue-local times',()=>{const p=parse(fixture,'2027-01-11\t14:30\tNSW\tQLD\tGround\tscheduled\t\t');assert.equal(p.errors.length,0);assert.equal(p.rows.length,1);assert.equal(p.rows[0].opponent,'VIC');assert.equal(p.rows[0].start_time,'09:30');});
+test('invalid dates, times, URLs and duplicate rows are blocked',()=>{assert.equal(parse(fixture,fixture).errors.length,1);assert.equal(parse(fixture.replace('09:30','25:99')).errors.length,1);assert.equal(parse(fixture.replace('01-11','01-30')).errors.length,1);assert.equal(matchUrl('https://www.playhq.com.evil.test/cricket-australia/game/abc'),'');});
+test('possible changes are reviewed instead of duplicated',()=>{const row=parse(fixture).rows[0];const f={id:'1',opponent:'Victoria',fixture_date:row.fixture_date,start_time:'11:30:00'};assert.equal(classify(row,[f]).kind,'review');assert.equal(classify(row,[]).kind,'new');});
+test('completed results append without destroying manager notes',()=>{const row=parse(fixture.replace('scheduled','completed').replace(/\t\t$/,'\tACT won by 24 runs\t')).rows[0];const f={id:'1',opponent:'VIC',fixture_date:row.fixture_date,start_time:'09:30:00',venue:row.venue,notes:'Keep travel plan',status:'scheduled'};assert.equal(classify(row,[f]).kind,'result');assert.match(resultNotes(row,f),/^Keep travel plan\n/);assert.equal(classify(row,[{...f,notes:resultNotes(row,f)}]).kind,'existing');assert.equal(fixturePayload(row,'workspace',1).status,'completed');});
+test('malformed or non-final result rejected',()=>{assert.equal(parse(fixture.replace(/\t\t$/,'\tLive score\t')).errors.length,1);assert.equal(parseFixtures('bad').errors.length,1);});
