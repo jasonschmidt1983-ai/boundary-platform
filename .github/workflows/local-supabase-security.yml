@@ -1,7 +1,7 @@
 name: Local Supabase security integration
 on:
   push:
-    branches: ['feature/playhq-integration','feature/ncic-logistics-followup','feature/after-hours-editor']
+    branches: ['feature/playhq-integration','feature/ncic-logistics-followup','feature/after-hours-editor','fix/dated-travel-itineraries']
   workflow_dispatch:
 permissions:
   contents: read
