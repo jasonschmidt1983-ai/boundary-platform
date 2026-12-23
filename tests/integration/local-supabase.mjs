@@ -87,6 +87,7 @@ const admin=accounts.admin.client;
 const args={p_workspace:workspace,p_itinerary:null,p_expected_updated_at:null,p_title:'Synthetic itinerary',p_departure:'Synthetic airport',p_arrival:'Synthetic accommodation',p_notes:'Synthetic private note',p_whole_team:false,p_members:[accounts.assigned.id]};
 let denied=await admin.rpc('boundary_save_itinerary',args);
 assert.ok(denied.error,'AAL1 admin must not create itinerary');
+assert.ok((await admin.rpc('boundary_save_dated_itinerary',{...args,p_competition:null,p_travel_date:'2027-01-10'})).error,'AAL1 admin must not save dated itinerary');
 const factor=must(await admin.auth.mfa.enroll({factorType:'totp',friendlyName:'Synthetic local test'}),'MFA enrolment');
 await verify(admin,factor.id,factor.totp.secret);
 const otherAdmin=accounts.other.client;
@@ -94,10 +95,16 @@ const otherFactor=must(await otherAdmin.auth.mfa.enroll({factorType:'totp',frien
 await verify(otherAdmin,otherFactor.id,otherFactor.totp.secret);
 const competition=must(await admin.from('boundary_competitions').insert({workspace_id:workspace,title:'Synthetic NCIC',kind:'tournament'}).select('id').single(),'Create competition');
 const otherCompetition=must(await accounts.other.client.from('boundary_competitions').insert({workspace_id:other,title:'Synthetic other workspace competition',kind:'series'}).select('id').single(),'Other workspace competition');
-const itinerary=must(await admin.rpc('boundary_save_scoped_itinerary',{...args,p_competition:competition.id}),'AAL2 scoped itinerary save');
+const itinerary=must(await admin.rpc('boundary_save_dated_itinerary',{...args,p_competition:competition.id,p_travel_date:'2027-01-10'}),'AAL2 dated itinerary save');
 assert.ok((await admin.rpc('boundary_save_scoped_itinerary',{...args,p_competition:otherCompetition.id})).error,'Cross-workspace travel link allowed');
 assert.equal(must(await admin.from('travel_itineraries').select('competition_id').eq('id',itinerary).single(),'Linked itinerary').competition_id,competition.id);
 assert.match(itinerary,/^[0-9a-f-]{36}$/i);
+const savedDate=must(await admin.from('travel_itineraries').select('travel_date,updated_at').eq('id',itinerary).single(),'Saved date');
+assert.equal(savedDate.travel_date,'2027-01-10');
+assert.ok((await admin.rpc('boundary_save_dated_itinerary',{...args,p_itinerary:itinerary,p_expected_updated_at:savedDate.updated_at,p_competition:competition.id,p_travel_date:null})).error,'Missing date allowed');
+assert.equal(must(await admin.rpc('boundary_save_dated_itinerary',{...args,p_itinerary:itinerary,p_expected_updated_at:savedDate.updated_at,p_competition:competition.id,p_travel_date:'2027-01-09'}),'Edit date'),itinerary);
+assert.equal(must(await accounts.assigned.client.from('travel_itineraries').select('travel_date').eq('id',itinerary).single(),'Assigned date').travel_date,'2027-01-09');
+assert.equal(must(await accounts.unassigned.client.from('travel_itineraries').select('travel_date').eq('id',itinerary),'Unassigned date').length,0);
 must(await admin.from('travel_itinerary_items').insert({workspace_id:workspace,itinerary_id:itinerary,title:'Synthetic flight',detail:'Synthetic accommodation'}),'Add travel step');
 const squad=must(await admin.from('squad_members').insert({workspace_id:workspace,display_name:'Synthetic player'}).select('id').single(),'Roster');
 const selection=must(await admin.from('match_selections').insert({workspace_id:workspace,fixture_key:'synthetic-fixture',squad_member_id:squad.id,selected_for_match:true,published:false}).select('id').single(),'Selection');
@@ -119,6 +126,7 @@ for(const role of ['assigned','unassigned','coach','captain','manager','vice','o
  const r=await c.from('travel_itineraries').update({title:'Unauthorised'}).eq('id',itinerary).select('id');
  assert.ok(r.error||r.data?.length===0,role+' edited travel');
  const rpc=await c.rpc('boundary_save_itinerary',args);assert.ok(rpc.error,role+' called privileged save');
+ assert.ok((await c.rpc('boundary_save_dated_itinerary',{...args,p_competition:competition.id,p_travel_date:'2027-01-10'})).error,role+' called privileged dated save');
 }
 const c=accounts.coach.client;
 assert.equal(must(await c.from('match_selections').update({published:true}).eq('id',selection.id).select('id'),'Coach publish').length,1);

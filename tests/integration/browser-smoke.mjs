@@ -43,6 +43,13 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     const mark=page.locator('.sidebar .club-mark'),brandCopy=page.locator('.sidebar .brand>div');await mark.evaluate(img=>img.decode());const mb=await mark.boundingBox(),cb=await brandCopy.boundingBox();assert.ok(Math.abs(mb.width-mb.height)<2,'Sidebar logo frame not square');assert.ok(Math.abs(mb.y+mb.height/2-cb.y-cb.height/2)<2,'Sidebar logo not aligned with title');
     if(width<600){const mobileMark=page.locator('.topbar-mark');await mobileMark.evaluate(img=>img.decode());const tb=await mobileMark.boundingBox();assert.ok(tb&&Math.abs(tb.width-tb.height)<2,'Mobile logo not square');}
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Logistics',exact:true}).click();
+    const travelPanel=page.getByRole('region',{name:'Your travel',exact:true});
+    await travelPanel.waitFor({state:'visible',timeout:30000});
+    if(role==='assigned'){
+      const itin=travelPanel.getByRole('article',{name:'Synthetic itinerary',exact:true});
+      await itin.waitFor({state:'visible',timeout:20000});
+      await itin.getByText('Sat, 9 Jan 2027',{exact:true}).waitFor();
+    }else assert.equal(await travelPanel.getByRole('article',{name:'Synthetic itinerary',exact:true}).count(),0,'Private itinerary/date exposed');
     const panel=page.locator('.room-panel');
     await panel.waitFor({state:'visible',timeout:30000});
     if(role==='unassigned'){
