@@ -12,7 +12,8 @@ export const RELEASE_SQL=[
  'docs/STAGING_TRIGGER_HARDENING.sql',
  'docs/STAGING_COMPETITION_TRAVEL.sql',
  'docs/STAGING_ROOM_ALLOCATIONS.sql',
- 'docs/STAGING_ATOMIC_MATCH_OPERATIONS.sql'
+ 'docs/STAGING_ATOMIC_MATCH_OPERATIONS.sql',
+ 'docs/STAGING_ITINERARY_DATES.sql'
 ];
 export function buildReleaseSql(read=path=>readFileSync(path,'utf8')){
  const parts=RELEASE_SQL.map(path=>{
