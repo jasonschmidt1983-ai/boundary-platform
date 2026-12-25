@@ -24,7 +24,7 @@ If the app goes out before steps 2 and 3, members see no change. The new admin p
 | Never holds | Passwords, codes, emails, links, quoted text, message bodies, travel details | Emails, mobiles, sign-in codes |
 | Who can read | Administrators who have used their authenticator | The same |
 | Can be edited | Only "resolved" | No |
-| Kept for | **To confirm.** Nothing is deleted automatically yet | **To confirm** |
+| Kept for | 90 days, then deleted automatically | 12 months, then deleted automatically |
 
 - Error text is cleaned on the phone and again in the database. Cleaning works on patterns, so it cannot promise to catch a private word that is not quoted.
 - Not recorded: errors before sign-in, while offline, or beyond 30 an hour for one person.
@@ -47,7 +47,7 @@ If the app goes out before steps 2 and 3, members see no change. The new admin p
 | Announcements | Not sent, and no alert | Notice |
 | Availability | Not sent, answers refused, no reminders | Notice |
 
-- Administrators keep access while a feature is off, so they can fix it.
+- Decided: administrators keep access while a feature is off, so they can fix it.
 - The public scorecard and its alerts (`score-push`) are separate and are not affected.
 
 ## Undo
@@ -56,6 +56,8 @@ Switching every feature back on undoes the switches. To remove everything, repub
 
 ```sql
 begin;
+select cron.unschedule('delete-old-admin-logs');
+drop function boundary_private.delete_old_logs();
 drop policy feature_travel on public.travel_itineraries;
 drop policy feature_travel on public.travel_itinerary_items;
 drop policy feature_travel on public.travel_itinerary_members;

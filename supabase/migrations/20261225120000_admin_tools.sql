@@ -1,7 +1,7 @@
 -- Boundary admin tools: error log, admin audit log, view-as, feature switches, first sign-in dates.
 -- NOT applied to production. Apply only after a backup and Jason's explicit approval, BEFORE
 -- deploying the matching edge functions or merging the app. See docs/ADMIN_TOOLS.md for rollback.
--- No automatic deletion: the retention period for both logs is still to be confirmed.
+-- Retention, confirmed by Jason: errors 90 days, admin history 12 months. Old entries are deleted daily.
 begin;
 
 -- ---------------------------------------------------------------- shared helpers
@@ -304,6 +304,22 @@ grant execute on function
  public.boundary_log_error(uuid,text,text,text),public.boundary_resolve_error(bigint,boolean),public.boundary_set_switch(uuid,text,boolean),
  public.boundary_view_as_start(uuid,uuid),public.boundary_view_as_end(uuid),public.boundary_view_as_data(uuid)
  to authenticated;
+
+-- ---------------------------------------------------------------- retention
+create function boundary_private.delete_old_logs() returns void
+language sql security definer set search_path='' as $$
+ delete from public.client_errors where occurred_at<now()-interval '90 days';
+ delete from public.admin_audit_log where occurred_at<now()-interval '12 months';
+ delete from boundary_private.view_as_sessions where started_at<now()-interval '12 months';
+$$;
+revoke all on function boundary_private.delete_old_logs() from public,anon,authenticated,service_role;
+-- Production already uses pg_cron for availability reminders. 16:20 UTC is early morning in Canberra.
+do $$begin
+ if exists(select 1 from pg_catalog.pg_extension where extname='pg_cron') then
+  perform cron.schedule('delete-old-admin-logs','20 16 * * *','select boundary_private.delete_old_logs()');
+ else raise notice 'pg_cron is not installed, so old log entries will not be deleted automatically.';
+ end if;
+end$$;
 
 -- ---------------------------------------------------------------- 4. first sign-in dates
 -- People already using Boundary at rollout were all stamped in one go, so their date is "on or before".

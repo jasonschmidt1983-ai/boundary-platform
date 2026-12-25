@@ -34,9 +34,9 @@ export default function AdminLogs({supabase,workspace,roleLabel,pageLabel,flash}
   catch{flash('That error was not updated. Please try again.');}
  }
  return <>
-  <LogPanel supabase={supabase} workspace={workspace} table="client_errors" id="errors-h" title="Error log" noun="error" empty="No errors have been recorded." about="Problems members have run into, recorded automatically. Messages, passwords, codes and travel details are not recorded."
+  <LogPanel supabase={supabase} workspace={workspace} table="client_errors" id="errors-h" title="Error log" noun="error" empty="No errors have been recorded." about="Problems members have run into, recorded automatically. Messages, passwords, codes and travel details are not recorded. Kept for 90 days."
    render={(row,update)=><li key={row.id}><div className="member-info"><strong>{row.message}</strong><span>{row.member_name} on {pageLabel(row.page)}</span><small>{when(row.occurred_at)} · Version {row.app_version} · {row.resolved_at?'Resolved':'Open'}</small></div><div className="member-actions"><button type="button" className="text-button" onClick={()=>resolve(row,update)}>{row.resolved_at?'Reopen':'Mark resolved'}<span className="visually-hidden">: {row.message}, {row.member_name}, {when(row.occurred_at)}</span></button></div></li>}/>
-  <LogPanel supabase={supabase} workspace={workspace} table="admin_audit_log" id="audit-h" title="Admin history" noun="action" empty="No administrator actions have been recorded." about="Invitations, role changes, removals, sign-in codes, feature switches and view-as sessions. Entries cannot be edited or deleted here."
+  <LogPanel supabase={supabase} workspace={workspace} table="admin_audit_log" id="audit-h" title="Admin history" noun="action" empty="No administrator actions have been recorded." about="Invitations, role changes, removals, sign-in codes, feature switches and view-as sessions. Entries cannot be edited or deleted here. Kept for 12 months."
    render={row=><li key={row.id}><div className="member-info"><strong>{auditText(row,roleLabel)}</strong><span>By {row.actor_name}</span><small>{when(row.occurred_at)}{row.action==='view_as_ended'&&row.detail?' · '+row.detail:''}{auditOutcome(row.outcome)&&' · '+auditOutcome(row.outcome)}</small></div></li>}/>
  </>;
 }

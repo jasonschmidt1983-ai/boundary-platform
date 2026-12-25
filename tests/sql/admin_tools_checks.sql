@@ -143,3 +143,13 @@ select t.denied('update public.admin_audit_log set actor_name=''x''','edge funct
 select t.denied('select public.boundary_view_as_data((select id from sid))','view-as through the service key');
 reset role;
 select t.ok((select count(*) filter(where estimated)=2 and count(*) filter(where not estimated)=1 from public.first_sign_in_notifications),'rollout dates are marked as estimates');
+
+-- Retention: errors 90 days, admin history 12 months.
+set role authenticated;select t.be(1);select t.denied('select boundary_private.delete_old_logs()','admin running the clean-up');reset role;
+insert into public.client_errors(workspace_id,user_id,member_name,message,page,app_version,occurred_at)
+ select :ws,'00000000-0000-4000-8000-000000000002','Synthetic player','age '||d,'other','1',now()-make_interval(days=>d) from unnest(array[89,91]) d;
+insert into public.admin_audit_log(workspace_id,actor_id,actor_name,action,detail,occurred_at)
+ select :ws,'00000000-0000-4000-8000-000000000001','Synthetic admin','switch_changed','age '||m,now()-make_interval(months=>m) from unnest(array[11,13]) m;
+select boundary_private.delete_old_logs();
+select t.ok((select array_agg(message) from public.client_errors where message like 'age %')=array['age 89'],'errors older than 90 days are deleted, newer ones stay');
+select t.ok((select array_agg(detail) from public.admin_audit_log where detail like 'age %')=array['age 11'],'history older than 12 months is deleted, newer stays');
