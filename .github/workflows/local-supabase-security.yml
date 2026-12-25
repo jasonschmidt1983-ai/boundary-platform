@@ -1,7 +1,7 @@
 name: Local Supabase security integration
 on:
   push:
-    branches: ['feature/playhq-integration','feature/ncic-logistics-followup','feature/after-hours-editor']
+    branches: ['feature/playhq-integration','feature/ncic-logistics-followup','feature/after-hours-editor','claude/elegant-darwin-c0uy2m']
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,11 +48,17 @@ jobs:
           assert cfg["auth"]["mfa"]["totp"]["verify_enabled"] is True
           p.write_text(s)
           PY
+          # The admin tools checks call the real edge functions.
+          mkdir -p supabase/functions
+          cp -R "$GITHUB_WORKSPACE/supabase/functions/." supabase/functions/
+          echo 'BOUNDARY_REQUIRE_ADMIN_MFA=true' > supabase/functions/.env
           supabase start
           supabase status -o env > "$RUNNER_TEMP/boundary-local.env"
           chmod 600 "$RUNNER_TEMP/boundary-local.env"
       - name: Verify real sign-ins, TOTP and direct REST access
         run: node tests/integration/local-supabase.mjs "$RUNNER_TEMP/boundary-local.env"
+      - name: Verify admin tools, edge functions and browser
+        run: node tests/integration/admin-tools.mjs "$RUNNER_TEMP/boundary-local.env"
       - name: Stop and remove disposable stack
         if: always()
         shell: bash
