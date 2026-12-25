@@ -65,6 +65,10 @@ Deno.serve(async (req) => {
 
     if (body.action === "public-key") return json({ publicKey: cfg.vapid_public });
 
+    // Administrator switches. If they cannot be read, send nothing.
+    const { data: switches, error: switchError } = await admin.from("feature_switches").select("feature, enabled").eq("workspace_id", workspaceId);
+    const isOff = (feature: string) => !!switchError || (switches || []).some((s) => s.feature === feature && !s.enabled);
+
     // Idempotent first sign-in notification: one event per member/workspace.
     if (body.action === "first-sign-in") {
       const { data: firstEvent, error: firstError } = await admin
@@ -79,6 +83,7 @@ Deno.serve(async (req) => {
       }
       if (!firstEvent) return json({ success: true, already_notified: true, sent: 0 });
 
+      if (isOff("push")) return json({ success: true, sent: 0, switched_off: "push" });
       const { data: managers } = await admin.from("memberships").select("user_id")
         .eq("workspace_id", workspaceId).in("role", MANAGERS).neq("user_id", userData.user.id);
       const managerIds = (managers || []).map((m) => m.user_id);
@@ -120,6 +125,9 @@ Deno.serve(async (req) => {
     if (body.action !== "notify") return json({ error: "Unsupported action." }, 400);
 
     const kind = String(body.kind || "");
+    if (switchError) return json({ error: "Alerts could not be checked. Nothing was sent." }, 503);
+    if (["travel", "accommodation"].includes(kind) && isOff("travel")) return json({ success: true, sent: 0, switched_off: "travel" });
+    if (kind === "announcement" && isOff("announcements")) return json({ success: true, sent: 0, switched_off: "announcements" });
     let title = "", message = "", url = APP_URL, record = true;
     let travelRecipients: Set<string> | null = null;
     if (kind === "fixture") {
@@ -164,11 +172,13 @@ Deno.serve(async (req) => {
       title="Boundary";message="A private travel update is available. Open Boundary to view it.";record=false;
     } else return json({ error: "Unknown alert type." }, 400);
 
-    if (record) {
+    if (record && !isOff("announcements")) {
       await admin.from("announcements").insert({
         workspace_id: workspaceId, title, body: message, author_name: membership.display_name || "Boundary",
       });
     }
+
+    if (isOff("push")) return json({ success: true, sent: 0, switched_off: "push" });
 
     webpush.setVapidDetails(APP_URL, cfg.vapid_public, cfg.vapid_private);
     // Only people who still have access to this team receive alerts.

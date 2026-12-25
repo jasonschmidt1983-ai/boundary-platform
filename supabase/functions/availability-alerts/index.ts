@@ -72,6 +72,12 @@ Deno.serve(async (req) => {
     if (!cfg) return json({ success: true, sent: 0, note: "Alerts are not configured yet." });
     webpush.setVapidDetails(APP_URL, cfg.vapid_public, cfg.vapid_private);
 
+    // Administrator switches: no alerts for a team with phone alerts or availability turned off.
+    const { data: off, error: switchError } = await admin.from("feature_switches").select("workspace_id")
+      .in("feature", ["push", "availability"]).eq("enabled", false);
+    if (switchError) return json({ error: "Alerts could not be checked. Nothing was sent." }, 503);
+    const switchedOff = new Set((off || []).map((s) => s.workspace_id));
+
     // ---- Daily reminders (schedule only) ----
     if (body.action === "reminders") {
       const { data: keyRow } = await admin.from("availability_cron_key").select("key").eq("id", 1).maybeSingle();
@@ -86,7 +92,7 @@ Deno.serve(async (req) => {
       const items = [
         ...(fixtures || []).map((f) => ({ type: "fixture", id: f.id, ws: f.workspace_id, label: f.match_label, date: f.fixture_date })),
         ...(events || []).map((e) => ({ type: "event", id: e.id, ws: e.workspace_id, label: e.title, date: e.event_date })),
-      ];
+      ].filter((it) => !switchedOff.has(it.ws));
       let sent = 0, players = 0;
       for (const it of items) {
         const [{ data: squad }, { data: answered }, { data: already }, { data: members }] = await Promise.all([
@@ -136,6 +142,7 @@ Deno.serve(async (req) => {
     const { data: membership } = await admin.from("memberships").select("role")
       .eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
     if (!membership) return json({ error: "You are not a member of this team." }, 403);
+    if (switchedOff.has(workspaceId)) return json({ success: true, sent: 0 });
     const { data: me } = await admin.from("squad_members").select("id, display_name")
       .eq("workspace_id", workspaceId).eq("user_id", userData.user.id).maybeSingle();
     if (!me) return json({ success: true, sent: 0 });

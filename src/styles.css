@@ -452,3 +452,29 @@ html.a11y-hc :is(.avail-count,.avail-tag,.match-avail,.avail-kind){background:#f
 html.a11y-reduce-motion .nav-motion .nav-link:hover svg{transform:none}
 @media(prefers-reduced-motion:reduce){.nav-motion .nav-link:hover svg{transform:none}}
 @media(forced-colors:active){.nav-motion .nav-mark{display:none}.nav-motion .nav-has-mark .nav-group .nav-link.active{box-shadow:inset 3px 0 CanvasText}}
+
+/* Admin tools: member search, feature switches, logs and view-as */
+.member-search{display:grid;gap:6px;margin:4px 0 12px}
+.member-search p{margin:0;font-size:14px;color:#33475c}
+.member-list li>.member-info{flex:1 1 220px}
+.member-actions{flex-wrap:wrap}
+.member-actions .text-button{min-height:44px}
+ol.member-list{padding-inline-start:0}
+.feature-off h2,.feature-off h3{margin:0 0 6px;font-size:18px;color:#082b50}
+.feature-off p{margin:0;font-size:16px;line-height:1.5;color:#33475c}
+.feature-switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;min-width:92px;padding:6px 12px;border:1px solid #5b6e82;border-radius:8px;background:#fff;color:#172b45;font-size:16px;font-weight:700}
+.feature-switch-track{position:relative;flex:0 0 40px;height:22px;border-radius:999px;border:2px solid #5b6e82;background:#fff}
+.feature-switch-track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#5b6e82}
+.feature-switch.is-on .feature-switch-track{background:#0b6b48;border-color:#0b6b48}
+.feature-switch.is-on .feature-switch-track::after{left:20px;background:#fff}
+@media(forced-colors:active){.feature-switch-track::after{background:ButtonText}.feature-switch.is-on .feature-switch-track::after{background:ButtonText}}
+html.a11y-hc .feature-switch{border:2px solid #000;color:#000}
+.view-as{position:fixed;inset:0;display:flex;flex-direction:column}
+.view-as-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 16px;background:#ffc72c;color:#082b50;border-bottom:3px solid #082b50}
+.view-as-banner p{margin:0;font-size:16px;line-height:1.4;flex:1 1 200px}
+.view-as-banner .secondary-button{min-height:44px;background:#fff;color:#082b50;border:2px solid #082b50}
+/* The transform keeps the menu and pop-ups inside this frame, so they can never cover the banner. */
+.view-as-frame{position:relative;flex:1;min-height:0;transform:translateZ(0);overflow:hidden}
+.view-as-scroll{height:100%;overflow:auto}
+@media(max-height:480px){.view-as-banner span{display:none}}
+.admin-tool{margin-top:20px}
