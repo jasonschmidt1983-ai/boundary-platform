@@ -17,7 +17,7 @@ import TravelRetention from './TravelRetention.jsx';
 import RoomAllocations from './RoomAllocations.jsx';
 import AttendeePicker from './AttendeePicker.jsx';
 import AfterHoursActivities from './AfterHoursActivities.jsx';
-import {newActivity,activityFromLeg,validateActivities,activityFields,activityRows,activityStart,displayActivityTime,selectedAttendees} from './afterHours.js';
+import {newActivity,activityFromLeg,validateActivities,activityFields,activityRows,activityStart,displayActivityTime,selectedAttendees,sortSchedules} from './afterHours.js';
 import {itineraryArgs} from './travelSharing.js';
 import {scopedRecords,scopeCompetitionId,competitionName,preferredTournament,isAfterHours,scheduleTitle,AFTER_HOURS_PREFIX} from './competitionScope.js';
 import {buildIcs} from './calendarExport.js';
@@ -500,7 +500,7 @@ function App({client=supabase,viewAs=null,startPage='overview',onViewAs}){
   const memberName=id=>{const m=(teamMembers||[]).find(x=>x.user_id===id);return m?(m.display_name||m.email):'Team member';};
   const legsFor=id=>itinItems.filter(i=>i.itinerary_id===id).sort((a,b)=>(a.item_date||'9999').localeCompare(b.item_date||'9999')||(activityStart(a.item_time)-activityStart(b.item_time))||(a.sort_order-b.sort_order));
   const itinPlace=it=>(travelGroupBy==='arrival'?it.arrival_location:it.departure_location)||'Location not set';
-  const scopedAllItins=scopedRecords(itineraries,tournamentScope);const afterHoursItins=scopedAllItins.filter(isAfterHours);const scopedItins=scopedAllItins.filter(it=>!isAfterHours(it));
+  const scopedAllItins=scopedRecords(itineraries,tournamentScope);const afterHoursItins=sortSchedules(scopedAllItins.filter(isAfterHours),itinItems);const scopedItins=scopedAllItins.filter(it=>!isAfterHours(it));
   const selectedTournament=competitions.find(c=>c.id===tournamentScope);
   const itinPlaces=[...new Set(scopedItins.map(itinPlace))].sort();
   const shownItins=scopedItins.filter(it=>travelFilter==='all'||itinPlace(it)===travelFilter);

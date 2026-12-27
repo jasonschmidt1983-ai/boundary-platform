@@ -10,3 +10,9 @@ export function activityFields(r){return {title:r.title.trim(),item_date:r.date,
 export function activityRows(rows,workspace,itinerary,offset=0){return rows.map((r,i)=>({...activityFields(r),workspace_id:workspace,itinerary_id:itinerary,sort_order:offset+i}));}
 export function activityStart(value){const start=normaliseClock(String(value||'').split(/\s+[-–]\s+/)[0]);if(!start)return 3000;const [h,m]=start.split(':').map(Number);return h*60+m;}
 export function displayActivityTime(value){const parts=String(value||'').split(/\s+[-–]\s+/);return parts.map(p=>{const v=normaliseClock(p);if(!v)return p;const [h,m]=v.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'am':'pm');}).join(' to ');}
+// Schedules run in the order of their first dated activity, never by name ("MON 11" must not come before "SAT 9"). Undated schedules go last.
+export function sortSchedules(schedules,items){
+ const first=new Map();
+ for(const item of items||[]){if(!item.item_date)continue;const key=item.item_date+' '+String(activityStart(item.item_time)).padStart(4,'0');const current=first.get(item.itinerary_id);if(!current||key<current)first.set(item.itinerary_id,key);}
+ return [...(schedules||[])].sort((a,b)=>(first.get(a.id)||'9999').localeCompare(first.get(b.id)||'9999')||String(a.title||'').localeCompare(String(b.title||''),'en-AU',{numeric:true}));
+}
