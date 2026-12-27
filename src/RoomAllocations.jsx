@@ -1,10 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ReadAloud} from './a11y';
+import Fold from './Fold.jsx';
+import {countOf} from './afterHours.js';
 import {newRoomPlan,editRoomPlan,moveRoomMember,validateRoomPlan,roomPlanPayload,roomSpokenText} from './roomAllocations.js';
 import {reviewDue} from './sessionPrivacy.js';
 import {scopedRecords,scopeCompetitionId,competitionName} from './competitionScope.js';
 
-export default function RoomAllocations({supabase,workspace,role,competitions=[],scope='all'}){
+export default function RoomAllocations({supabase,workspace,role,competitions=[],scope='all',fold}){
  const [data,setData]=useState(null),[draft,setDraft]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[ready,setReady]=useState(false);
  const seq=useRef(0),active=useRef(true),saveLock=useRef(false);
  const admin=role==='admin'&&data?.editable;
@@ -57,8 +59,8 @@ export default function RoomAllocations({supabase,workspace,role,competitions=[]
  }
  const names=new Map((data?.members||[]).map(m=>[m.id,m.name]));
  const stays=scopedRecords(data?.stays||[],scope);
- return <section className="panel room-panel" aria-labelledby="rooms-h">
- <div className="panel-heading"><div><h2 id="rooms-h">{data?.full_access?'Accommodation room allocations':'My accommodation'}</h2><p>{data?.full_access?'Room plans are private to authorised staff and assigned travellers.':'Only published rooms you are assigned to appear here.'}</p></div><div className="heading-actions"><button type="button" className="secondary-button" onClick={load}>Refresh rooms</button>{admin&&!draft&&<button type="button" className="primary-button" onClick={()=>{setDraft(newRoomPlan(scopeCompetitionId(scope)));setMessage('');}}>Add accommodation</button>}</div></div>
+ return <Fold {...fold} className="panel room-panel" title={data?.full_access?'Accommodation room allocations':'My accommodation'} summary={message||(!ready?'Checking room access…':stays.length?countOf(stays.length,'stay')+', '+countOf(stays.reduce((n,s)=>n+s.rooms.length,0),'room'):'None yet')}>
+ <div className="panel-heading"><div><p>{data?.full_access?'Room plans are private to authorised staff and assigned travellers.':'Only published rooms you are assigned to appear here.'}</p></div><div className="heading-actions"><button type="button" className="secondary-button" onClick={load}>Refresh rooms</button>{admin&&!draft&&<button type="button" className="primary-button" onClick={()=>{setDraft(newRoomPlan(scopeCompetitionId(scope)));setMessage('');}}>Add accommodation</button>}</div></div>
  <p role="status">{message||(!ready?'Checking room access…':'')}</p>
  {data&&stays.length===0&&!draft&&<p>{data.full_access?'No accommodation stays yet.':'No published room allocation is available for you.'}</p>}
  {stays.map(stay=><article className="room-stay" key={stay.id}><div className="panel-heading"><div><h3>{stay.label}</h3><p>{competitionName(stay.competition_id,competitions)}</p><p>Check in {stay.check_in} · Check out {stay.check_out}</p>{data.full_access&&<p>{stay.published?'Published':'Draft (staff only)'}{admin&&stay.review_on?' · Review '+stay.review_on+(reviewDue(stay.review_on)?' (due)':''):''}</p>}</div>{admin&&!draft&&<div className="heading-actions"><button type="button" className="text-button" onClick={()=>{setDraft(editRoomPlan(stay));setMessage('');}}>Edit allocation <span className="visually-hidden">{stay.label}</span></button>{stay.published&&stay.rooms.some(r=>r.occupants.length>0)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>notifyRoom(stay)}>Notify assigned occupants <span className="visually-hidden">{stay.label}</span></button>}<button type="button" className="text-button danger-text" disabled={busy} onClick={()=>remove(stay)}>Remove <span className="visually-hidden">{stay.label}</span></button></div>}</div>
@@ -69,5 +71,5 @@ export default function RoomAllocations({supabase,workspace,role,competitions=[]
  <label className="check-row"><input type="checkbox" checked={draft.published} onChange={e=>field('published',e.target.checked)}/> Publish to assigned travellers (leave unchecked for a staff-only draft)</label>
  <div className="heading-actions"><button className="primary-button" disabled={busy}>{busy?'Saving…':'Save allocation'}</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setDraft(null);setMessage('');}}>Cancel</button></div><p role="status">{message}</p></form>}
  {admin&&data.audit.length>0&&<details><summary>Room allocation change history</summary><ul>{data.audit.map((a,i)=><li key={i}>{new Date(a.occurred_at).toLocaleString('en-AU')} · {a.action.replaceAll('_',' ')} · {names.get(a.actor_id)||'Administrator or maintenance'} · Stay {a.stay_id.slice(0,8)}</li>)}</ul></details>}
- </section>;
+ </Fold>;
 }

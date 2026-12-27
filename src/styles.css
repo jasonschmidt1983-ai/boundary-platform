@@ -478,3 +478,19 @@ html.a11y-hc .feature-switch{border:2px solid #000;color:#000}
 .view-as-scroll{height:100%;overflow:auto}
 @media(max-height:480px){.view-as-banner span{display:none}}
 .admin-tool{margin-top:20px}
+/* Sections that open and close on Logistics */
+.panel.fold{padding:0;margin-top:12px;margin-bottom:0}
+.fold+.panel{margin-top:12px}
+.itin-card.fold{padding:0}
+.fold-heading{margin:0;font-size:inherit}
+.fold-button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:14px 20px;border:0;border-radius:inherit;background:transparent;color:#102b49;text-align:left}
+.itin-card>.fold-heading .fold-button{padding:12px 16px}
+.fold-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.fold-title,.fold-summary{display:block}
+.fold-title{font-size:18px;font-weight:800}
+.fold-summary{margin-top:2px;font-size:15px;font-weight:400;color:#33475c}
+.fold-state{font-size:15px;font-weight:800;color:#245d8c}
+.fold-body{padding:0 20px 20px}
+.itin-card>.fold-body{padding:0 16px 16px}
+.fold-body[hidden]{display:none}
+@media(max-width:620px){.fold-button{padding:14px 16px}.fold-body{padding:0 12px 12px}}

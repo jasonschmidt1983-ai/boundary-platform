@@ -16,3 +16,11 @@ export function sortSchedules(schedules,items){
  for(const item of items||[]){if(!item.item_date)continue;const key=item.item_date+' '+String(activityStart(item.item_time)).padStart(4,'0');const current=first.get(item.itinerary_id);if(!current||key<current)first.set(item.itinerary_id,key);}
  return [...(schedules||[])].sort((a,b)=>(first.get(a.id)||'9999').localeCompare(first.get(b.id)||'9999')||String(a.title||'').localeCompare(String(b.title||''),'en-AU',{numeric:true}));
 }
+// What a closed section says about itself, e.g. "8 days, Sat 9 Jan to Sat 16 Jan".
+export const countOf=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+export function daySummary(items){
+ const days=[...new Set((items||[]).map(i=>i.item_date).filter(Boolean))].sort();
+ if(!days.length)return '';
+ const say=d=>new Date(d+'T12:00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+ return countOf(days.length,'day')+', '+say(days[0])+(days.length>1?' to '+say(days.at(-1)):'');
+}
