@@ -13,6 +13,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // database and other sites: always live
+  if (req.cache === 'no-store') return; // the check for a new version must see the live page
   if (req.mode === 'navigate') {
     // Pages: try the network first so updates arrive; fall back to the saved copy when offline.
     event.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(SHELL).then((c) => c.put('./index.html', copy)); return res; })
