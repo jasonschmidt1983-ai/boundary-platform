@@ -135,7 +135,7 @@ try{
  assert.equal(await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Manage access'}).count(),0);
  await p.getByRole('button',{name:/^Yes|I'm in|Available/i}).first().click();await p.getByText('View only. Nothing was saved or sent.').first().waitFor();
  await go(p,'Announcements');await p.getByText('Synthetic notice').first().waitFor();const ack=p.getByRole('button',{name:/acknowledge|got it|I have read/i}).first();if(await ack.count())await ack.click();
- assert.ok(await banner.isVisible());await go(p,'Logistics');await p.getByText('Synthetic player trip').first().waitFor();
+ assert.ok(await banner.isVisible());await go(p,'Logistics');await p.getByRole('button',{name:/^Your travel/}).click();await p.getByText('Synthetic player trip').first().waitFor();
  const sent=a.seen.slice(mark).filter(x=>!x.startsWith('GET ')&&!x.endsWith('/rpc/boundary_view_as_data')&&!x.includes('/auth/'));assert.deepEqual(sent,[],'view-as sent something');
  assert.ok(!(await p.locator('body').innerText()).includes('0400000000'));
  assert.equal(psql('-c',`select count(*) from public.availability a join public.squad_members s on s.id=a.squad_member_id where s.user_id='${player.id}'`),'0');
@@ -162,7 +162,7 @@ try{
  pass('switched-off notices on a phone, server returns no travel, crash captured with page and version');
  for(const f of ['travel','announcements','availability','push','scores'])must(await flip(admin,f,true),'on');
  await q.evaluate(()=>window.dispatchEvent(new Event('online')));await q.locator('.toast',{hasText:'Travel and logistics: back on.'}).waitFor();
- await q.reload();await dismiss(q);await go(q,'Logistics');await q.getByText('Synthetic player trip').first().waitFor({timeout:20000});pass('switching back on restores the content');
+ await q.reload();await dismiss(q);await go(q,'Logistics');await q.getByRole('button',{name:/^Your travel/}).click();await q.getByText('Synthetic player trip').first().waitFor({timeout:20000});pass('switching back on restores the content');
  // Shared device: signing out in another tab closes view-as, and the next person starts on Overview.
  await p.getByRole('button',{name:'View as '+player.name+', read-only'}).first().click();await banner.waitFor();
  const tab=await a.ctx.newPage();await tab.goto(app);await dismiss(tab);await tab.getByRole('button',{name:'Sign out'}).click();

@@ -45,6 +45,8 @@ export async function runBrowserSmoke({api,anon,accounts,password,expectedNumber
     await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Logistics',exact:true}).click();
     const panel=page.locator('.room-panel');
     await panel.waitFor({state:'visible',timeout:30000});
+    const rooms=panel.locator('.fold-button');assert.equal(await rooms.getAttribute('aria-expanded'),'false');assert.ok(await panel.locator('.fold-body').isHidden());
+    await rooms.click();assert.equal(await rooms.getAttribute('aria-expanded'),'true');
     if(role==='unassigned'){
      await panel.getByText('No published room allocation is available for you.',{exact:true}).waitFor({timeout:20000});
      assert.equal(await panel.locator('.room-card').count(),0);
