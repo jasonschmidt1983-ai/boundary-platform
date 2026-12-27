@@ -494,3 +494,12 @@ html.a11y-hc .feature-switch{border:2px solid #000;color:#000}
 .itin-card>.fold-body{padding:0 16px 16px}
 .fold-body[hidden]{display:none}
 @media(max-width:620px){.fold-button{padding:14px 16px}.fold-body{padding:0 12px 12px}}
+/* A new version is out. Space is kept below the page so the bar never hides what has focus. */
+.update-ready{position:fixed;right:16px;bottom:16px;z-index:15;display:flex;align-items:center;gap:16px;width:min(420px,calc(100% - 32px));padding:12px 16px;border:2px solid #082b50;border-radius:12px;background:#ffc72c;color:#082b50}
+.update-ready p{flex:1;margin:0;font-size:16px;line-height:1.4}
+.update-ready span{display:block;font-size:15px}
+.update-ready .primary-button{min-height:44px;flex:none}
+html:has(.update-ready){scroll-padding-bottom:120px}
+body:has(.update-ready){padding-bottom:110px}
+body:has(.update-ready) .toast{bottom:120px}
+html.a11y-hc .update-ready{background:#fff;color:#000;border-color:#000}

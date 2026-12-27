@@ -17,6 +17,7 @@ import TravelRetention from './TravelRetention.jsx';
 import RoomAllocations from './RoomAllocations.jsx';
 import AttendeePicker from './AttendeePicker.jsx';
 import Fold from './Fold.jsx';
+import UpdateReady from './UpdateReady.jsx';
 import AfterHoursActivities from './AfterHoursActivities.jsx';
 import {newActivity,activityFromLeg,validateActivities,activityFields,activityRows,activityStart,displayActivityTime,selectedAttendees,sortSchedules,countOf,daySummary} from './afterHours.js';
 import {itineraryArgs} from './travelSharing.js';
@@ -683,4 +684,4 @@ function ViewAs({view,onLeave}){
   return <div className="view-as"><section className="view-as-banner" aria-label="View-as, read-only"><p ref={heading} tabIndex={-1}><strong>Viewing as {view.name}, read-only</strong><span> {roleLabel(view.role)}. Nothing you press here is saved or sent.</span></p><button type="button" className="secondary-button" onClick={()=>leave(false)}>Exit view-as</button></section>
     <div className="view-as-frame"><div className="view-as-scroll"><App client={client} viewAs={view}/></div></div></div>;
 }
-createRoot(document.getElementById('root')).render(previewOnly?<PreviewScreen/>:<SessionGuard supabase={supabase}><Root/></SessionGuard>);
+createRoot(document.getElementById('root')).render(previewOnly?<PreviewScreen/>:<><UpdateReady/><SessionGuard supabase={supabase}><Root/></SessionGuard></>);
