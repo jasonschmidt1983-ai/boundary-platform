@@ -32,6 +32,12 @@ test('error log waits for a sender, ignores lost signal and does not flood',asyn
  assert.equal(sent.length,10);assert.deepEqual(sent[0],['travel','Error: a']);
  t=61000;assert.equal(log.report(Error('a')),true);
 });
+test('error log skips empty cross-site script reports but keeps real ones',()=>{
+ const log=createErrorLog(()=>0);log.setSender(()=>{});
+ assert.equal(log.report('Script error.'),false);
+ assert.equal(log.report('Script error'),false);
+ assert.equal(log.report(Error('Script error in roster')),true);
+});
 const label=r=>({player:'Player',coach:'Head coach',admin:'Administrator'})[r];
 test('search matches name, email and the role people see',()=>{
  const people=[{display_name:'Alex Player',email:'a@x.test',role:'coach'},{display_name:'Sam',email:'sam@y.test',role:'player'},{display_name:null,email:null,role:'admin'}];

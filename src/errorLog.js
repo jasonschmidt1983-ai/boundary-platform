@@ -29,7 +29,8 @@ export function createErrorLog(now=Date.now){
   setPage(p){page=p;},
   report(value){
    const raw=value instanceof Error?value.name+': '+value.message:typeof value==='string'?value:value?.code?'Request failed '+value.code:'Unknown error';
-   if(!send||offline(raw)||/ResizeObserver loop/.test(raw))return false;
+   // "Script error." is a browser's empty report for a script from another site (often an extension): nothing to act on.
+   if(!send||offline(raw)||/ResizeObserver loop/.test(raw)||/^Script error\.?$/i.test(raw.trim()))return false;
    const text=scrubError(raw),key=page+'|'+text,t=now();
    for(const [k,at] of seen)if(t-at>60000)seen.delete(k);
    if(seen.has(key)||seen.size>=10)return false;
