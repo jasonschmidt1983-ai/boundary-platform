@@ -1,10 +1,11 @@
 export const IDLE_MS=15*60*1000;
 export const ACTIVITY_KEY='boundary-last-activity-v1';
 export const LOCK_KEY='boundary-locked-v1';
-// Set by the lock screen's Forgot password, read once by the sign-in screen (this tab only).
-export const RESET_KEY='boundary-reset-email-v1';
-export function readResetEmail(store){try{return store?.getItem(RESET_KEY)||'';}catch{return '';}}
-export function clearResetEmail(store){try{store?.removeItem(RESET_KEY);}catch{}}
+// Set by the lock screen (Forgot password, or I have a sign-in code), read once by the code screen (this tab only).
+export const RESET_KEY='boundary-lock-handoff-v2';
+export function saveLockHandoff(store,email,sent){try{store?.setItem(RESET_KEY,JSON.stringify({email:String(email||''),sent:!!sent}));}catch{}}
+export function readLockHandoff(store){try{const v=JSON.parse(store?.getItem(RESET_KEY)||'null');return v&&typeof v==='object'?{email:typeof v.email==='string'?v.email:'',sent:v.sent===true}:null;}catch{return null;}}
+export function clearLockHandoff(store){try{store?.removeItem(RESET_KEY);}catch{}}
 export function idleExpired(last,now=Date.now()){
  return Number.isFinite(last)&&last>0&&(now<last||now-last>=IDLE_MS);
 }

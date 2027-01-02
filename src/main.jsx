@@ -13,7 +13,7 @@ import {offlineSnapshot,readOfflineSnapshot,purgeLegacySnapshots,isAdminMfaRequi
 import AdminMfa from './AdminMfa.jsx';
 import TravelAudit from './TravelAudit.jsx';
 import SessionGuard from './SessionGuard.jsx';
-import {readResetEmail,clearResetEmail} from './sessionPrivacy.js';
+import {readLockHandoff,clearLockHandoff} from './sessionPrivacy.js';
 import TravelRetention from './TravelRetention.jsx';
 import RoomAllocations from './RoomAllocations.jsx';
 import AttendeePicker from './AttendeePicker.jsx';
@@ -92,16 +92,16 @@ function App({client=supabase,viewAs=null,startPage='overview',onViewAs}){
   const isPreview = new URLSearchParams(window.location.search).get('preview') === '1';
   const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[authLoading,setAuthLoading]=useState(true);
   const [mfaStatus,setMfaStatus]=useState('checking'),[mfaCheck,setMfaCheck]=useState(0),[travelFresh,setTravelFresh]=useState(false);
-  const [resetStart]=useState(()=>readResetEmail(typeof sessionStorage==='undefined'?null:sessionStorage));
-  const [email,setEmail]=useState(()=>resetStart),[password,setPassword]=useState(''),[authError,setAuthError]=useState(''),[authBusy,setAuthBusy]=useState(false);
+  const [resetStart]=useState(()=>readLockHandoff(typeof sessionStorage==='undefined'?null:sessionStorage));
+  const [email,setEmail]=useState(()=>resetStart?.email||''),[password,setPassword]=useState(''),[authError,setAuthError]=useState(''),[authBusy,setAuthBusy]=useState(false);
   const [gameView,setGameView]=useState('today'),[gameChoice,setGameChoice]=useState('');
   const [page,setPage]=useState('overview'),[events,setEvents]=useState([]),[news,setNews]=useState([]),[reads,setReads]=useState([]),[readsLoaded,setReadsLoaded]=useState(false),[ackItem,setAckItem]=useState(null),[ackLater,setAckLater]=useState([]),[ackBusy,setAckBusy]=useState(false),[squad,setSquad]=useState([]),[runSheet,setRunSheet]=useState([]),[travel,setTravel]=useState(null),[matchSelections,setMatchSelections]=useState([]),[activeFixture,setActiveFixture]=useState('');
   // Kept here, not in each section: private travel is cleared whenever the phone locks, and that must not close what someone had open.
   const [folds,setFolds]=useState({});const fold=(id,standard=false)=>{const open=folds[id]??standard;return {id,open,onToggle:()=>setFolds(f=>({...f,[id]:!open}))};};
   const [linkToken,setLinkToken]=useState(()=>{const q=new URLSearchParams(window.location.search);const t=q.get('token_hash'),ty=q.get('type');return t&&ty?{token_hash:t,type:ty}:null;}),[codeMode,setCodeMode]=useState(()=>!!resetStart),[otpCode,setOtpCode]=useState('');
-  const [recovery,setRecovery]=useState(()=>/type=(invite|recovery)/.test(window.location.hash)),[notifyOnSave,setNotifyOnSave]=useState(true),[pushState,setPushState]=useState('checking'),[newPassword,setNewPassword]=useState(''),[authInfo,setAuthInfo]=useState(()=>resetStart?'A reset email is on its way to '+resetStart+' with a code. Enter it below to choose a new password. Check your junk folder if it does not arrive.':'');
+  const [recovery,setRecovery]=useState(()=>/type=(invite|recovery)/.test(window.location.hash)),[notifyOnSave,setNotifyOnSave]=useState(true),[pushState,setPushState]=useState('checking'),[newPassword,setNewPassword]=useState(''),[authInfo,setAuthInfo]=useState(()=>resetStart?.sent?'A reset email is on its way to '+resetStart.email+' with a code. Enter it below to choose a new password. Check your junk folder if it does not arrive.':'');
   const codeHeading=useRef(null);
-  useEffect(()=>{if(resetStart)clearResetEmail(typeof sessionStorage==='undefined'?null:sessionStorage);},[resetStart]);
+  useEffect(()=>{if(resetStart)clearLockHandoff(typeof sessionStorage==='undefined'?null:sessionStorage);},[resetStart]);
   // Move screen reader focus to the new screen's heading when the code screen appears.
   useEffect(()=>{if(codeMode&&!session&&!authLoading)codeHeading.current?.focus();},[codeMode,session,authLoading]);
   const [loading,setLoading]=useState(false),[notice,setNotice]=useState(''),[modal,setModal]=useState(''),[menuOpen,setMenuOpen]=useState(false);
