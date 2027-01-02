@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {DisplaySettings} from './a11y';
-import {IDLE_MS,ACTIVITY_KEY,LOCK_KEY,idleExpired} from './sessionPrivacy.js';
+import {IDLE_MS,ACTIVITY_KEY,LOCK_KEY,RESET_KEY,idleExpired} from './sessionPrivacy.js';
 const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
 const put=(k,v)=>{try{localStorage.setItem(k,String(v));}catch{}};
 const del=k=>{try{localStorage.removeItem(k);}catch{}};
@@ -47,7 +47,19 @@ export default function SessionGuard({supabase,children}){
   try{await signout.current;const {data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error||!data?.session)throw Error('Sign-in failed');last.current=Date.now();put(ACTIVITY_KEY,last.current);del(LOCK_KEY);active.current=true;lockRef.current=false;setPassword('');epoch.current++;setLocked(false);}
   catch{setPassword('');setMessage('Could not sign in. Check your details and internet connection. Contact your administrator if you need account recovery.');}finally{setBusy(false);}
  }
+ async function forgot(){
+  if(busy)return;const em=email.trim();if(!em){setMessage('Enter your email address first, then choose Forgot password.');return;}
+  setBusy(true);setMessage('');
+  try{
+   await signout.current;
+   // Never open the app unless this device is truly signed out.
+   const {data}=await supabase.auth.getSession();if(data?.session)throw Error('still signed in');
+   const {error}=await supabase.auth.resetPasswordForEmail(em,{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;
+   try{sessionStorage.setItem(RESET_KEY,em);}catch{}
+   del(LOCK_KEY);del(ACTIVITY_KEY);lockRef.current=false;active.current=false;setPassword('');epoch.current++;setLocked(false);
+  }catch{setMessage('Could not send a reset email. Check your email address and internet connection, then try again.');}finally{setBusy(false);}
+ }
  if(!ready)return <main className="auth-screen"><section className="auth-card"><h1>Checking secure session</h1><p role="status">Checking your sign-in…</p></section></main>;
- if(locked)return <main className="auth-screen"><div className="auth-tools"><DisplaySettings/></div><form className="auth-card" onSubmit={unlock}><h1 ref={lockHeading} tabIndex={-1}>Boundary is locked</h1><p>For your team's privacy, the app locks after 15 minutes without activity. Sign in again to continue. Administrator verification may also be required.</p><label className="field">Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field">Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>{message&&<p role="alert">{message}</p>}<button className="primary-button full" disabled={busy}>{busy?'Signing in…':'Sign in again'}</button><p className="form-help">An internet connection is required. Unsaved changes are not retained.</p></form></main>;
+ if(locked)return <main className="auth-screen"><div className="auth-tools"><DisplaySettings/></div><form className="auth-card" onSubmit={unlock}><h1 ref={lockHeading} tabIndex={-1}>Boundary is locked</h1><p>For your team's privacy, the app locks after 15 minutes without activity. Sign in again to continue. Administrator verification may also be required.</p><label className="field">Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field">Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>{message&&<p role="alert">{message}</p>}<button className="primary-button full" disabled={busy}>{busy?'Signing in…':'Sign in again'}</button><button type="button" className="text-button forgot-link" onClick={forgot} disabled={busy}>Forgot password?</button><p className="form-help">An internet connection is required. Unsaved changes are not retained.</p></form></main>;
  return <React.Fragment key={epoch.current}>{warning&&<section className="idle-warning" aria-label="Session timeout warning"><p role="alert">Boundary will lock within one minute unless you continue using it.</p><button type="button" className="primary-button" onClick={staySignedIn}>Stay signed in</button></section>}{children}</React.Fragment>;
 }

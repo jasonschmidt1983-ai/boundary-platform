@@ -1,6 +1,10 @@
 export const IDLE_MS=15*60*1000;
 export const ACTIVITY_KEY='boundary-last-activity-v1';
 export const LOCK_KEY='boundary-locked-v1';
+// Set by the lock screen's Forgot password, read once by the sign-in screen (this tab only).
+export const RESET_KEY='boundary-reset-email-v1';
+export function readResetEmail(store){try{return store?.getItem(RESET_KEY)||'';}catch{return '';}}
+export function clearResetEmail(store){try{store?.removeItem(RESET_KEY);}catch{}}
 export function idleExpired(last,now=Date.now()){
  return Number.isFinite(last)&&last>0&&(now<last||now-last>=IDLE_MS);
 }
