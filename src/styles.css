@@ -507,3 +507,7 @@ html.a11y-hc .update-ready{background:#fff;color:#000;border-color:#000}
 @media(max-width:620px){.preview-pill .live-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.live-pill{padding:8px}}
 /* Phones: the sync button shows the coloured dot only (44px circle); the status word stays for screen readers */
 @media(max-width:620px){.sync-status{position:relative;min-width:44px;min-height:44px;padding:0;justify-content:center}.sync-status>span[role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+
+/* PlayHQ score on the match page */
+.boundary-score .score-manual{margin:20px 0 8px}
+.score-link{display:inline-flex;align-items:center;max-width:100%;text-decoration:none}
